@@ -1,46 +1,118 @@
-# Getting Started with Create React App
+# eCRM Check-in Audit System
 
-This project was bootstrapped with [Create React App](https://github.com/facebook/create-react-app).
+A React-based web application for auditing user check-in photos. This system allows auditors to review check-in photos, flag issues, and export audit results.
 
-## Available Scripts
+## Features
 
-In the project directory, you can run:
+- Photo review interface with grid layout
+- Issue flagging (irrelevant content, person mismatch, screen captures)
+- User-by-user navigation
+- Local and S3 image storage support
+- CSV export of audit results
 
-### `npm start`
+## Technical Stack
 
-Runs the app in the development mode.\
-Open [http://localhost:3000](http://localhost:3000) to view it in the browser.
+- React with TypeScript
+- Material-UI (MUI) for UI components
+- React Masonry for grid layout
+- CSV for data storage
+- AWS S3 for image backup storage
 
-The page will reload if you make edits.\
-You will also see any lint errors in the console.
+## Project Structure
 
-### `npm test`
+```
+ecrm-checkin-audit/
+├── src/
+│   ├── components/         # React components
+│   │   └── ImageReview.tsx # Main image review component
+│   ├── types.ts           # TypeScript type definitions
+│   ├── App.tsx            # Main application component
+│   └── index.tsx          # Application entry point
+├── public/
+│   ├── images/            # Local image storage
+│   └── updated_input.csv  # Input/output CSV file
+```
 
-Launches the test runner in the interactive watch mode.\
-See the section about [running tests](https://facebook.github.io/create-react-app/docs/running-tests) for more information.
+## Setup and Installation
 
-### `npm run build`
+1. Install dependencies:
+   ```bash
+   npm install
+   ```
 
-Builds the app for production to the `build` folder.\
-It correctly bundles React in production mode and optimizes the build for the best performance.
+2. Configure environment:
+   - Ensure local `images` directory exists in `public/`
+   - Place input CSV file as `updated_input.csv` in `public/`
 
-The build is minified and the filenames include the hashes.\
-Your app is ready to be deployed!
+3. Run development server:
+   ```bash
+   npm start
+   ```
 
-See the section about [deployment](https://facebook.github.io/create-react-app/docs/deployment) for more information.
+## CSV File Format
 
-### `npm run eject`
+The application expects a CSV file with the following columns:
+- ID: Unique identifier for each check-in
+- User ID: Identifier for the user
+- Check-In Date: Timestamp of the check-in
+- Check-In Photo: Filename of the photo
+- irrelevant: Boolean flag for irrelevant content
+- person_mismatch: Boolean flag for person mismatch
+- screen: Boolean flag for screen captures
 
-**Note: this is a one-way operation. Once you `eject`, you can’t go back!**
+## Image Storage
 
-If you aren’t satisfied with the build tool and configuration choices, you can `eject` at any time. This command will remove the single build dependency from your project.
+The application uses a dual-storage approach:
+1. Primary: Local storage in `public/images/`
+2. Fallback: S3 bucket at `ecrm3-web-uploads.s3.ap-southeast-1.amazonaws.com`
 
-Instead, it will copy all the configuration files and the transitive dependencies (webpack, Babel, ESLint, etc) right into your project so you have full control over them. All of the commands except `eject` will still work, but they will point to the copied scripts so you can tweak them. At this point you’re on your own.
+## Future Improvements
 
-You don’t have to ever use `eject`. The curated feature set is suitable for small and middle deployments, and you shouldn’t feel obligated to use this feature. However we understand that this tool wouldn’t be useful if you couldn’t customize it when you are ready for it.
+Consider implementing:
+1. Authentication and authorization
+2. Batch processing capabilities
+3. Direct S3 upload functionality
+4. Image preprocessing and optimization
+5. Automated issue detection using ML
+6. Real-time collaboration features
+7. Audit history tracking
+8. Performance optimizations for large datasets
+9. Accessibility improvements
+10. Unit and integration tests
 
-## Learn More
+## Maintenance Guidelines
 
-You can learn more in the [Create React App documentation](https://facebook.github.io/create-react-app/docs/getting-started).
+1. **State Management**:
+   - Consider implementing Redux/Context for larger scale
+   - Keep state updates atomic and predictable
 
-To learn React, check out the [React documentation](https://reactjs.org/).
+2. **Image Handling**:
+   - Implement image compression before storage
+   - Add image format validation
+   - Consider implementing lazy loading for large datasets
+
+3. **Error Handling**:
+   - Add comprehensive error boundaries
+   - Implement retry mechanisms for failed S3 requests
+   - Add detailed error logging
+
+4. **Performance**:
+   - Monitor and optimize image loading
+   - Implement pagination for large datasets
+   - Consider implementing virtual scrolling
+
+5. **Security**:
+   - Implement proper S3 access controls
+   - Add input sanitization for CSV imports
+   - Implement proper CORS policies
+
+## Contributing
+
+1. Follow the existing code style and commenting patterns
+2. Add appropriate TypeScript types for new features
+3. Update documentation for significant changes
+4. Test thoroughly before submitting changes
+
+## Support
+
+For issues and questions, please contact the development team.
