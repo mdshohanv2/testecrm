@@ -1,18 +1,17 @@
 /**
- * Main application component for the eCRM Check-in Audit system.
- * This application allows auditors to review and flag issues with user check-in photos.
+ * App Component
  *
- * Key features:
- * - CSV data loading and processing
- * - User-by-user navigation
- * - Issue flagging and tracking
- * - Export of audit results
+ * Main application component for the eCRM Check-in Audit System.
+ * Manages the overall application state, user selection, and data persistence.
+ *
+ * Features:
+ * - User selection and persistence
+ * - CSV data management
+ * - LocalStorage state persistence
+ * - Error boundary implementation
  *
  * @component
- * @example
- * ```tsx
- * <App />
- * ```
+ * @returns {JSX.Element} App component
  */
 
 import React, { useState, useEffect } from 'react';
@@ -84,8 +83,10 @@ function App() {
   });
 
   /**
-   * Effect hook to load and process CSV data on component mount
-   * Reads the CSV file, parses it into CheckInRecord objects, and sorts by date
+   * Loads initial data from CSV and localStorage
+   * Merges persisted changes with CSV data
+   *
+   * @returns {Promise<void>}
    */
   useEffect(() => {
     /**
@@ -195,8 +196,10 @@ function App() {
   };
 
   /**
-   * Generates and triggers download of updated CSV file with audit results
-   * Includes all original data plus issue flags
+   * Exports current data state to CSV
+   * Preserves all changes and maintains current state
+   *
+   * @returns {void}
    */
   const handleDownloadCSV = () => {
     const headers = ['ID', 'User ID', 'Check-In Date', 'Check-In Photo', 'irrelevant', 'person_mismatch', 'screen'];

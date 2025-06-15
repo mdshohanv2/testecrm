@@ -4,19 +4,21 @@ A React-based web application for auditing user check-in photos. This system all
 
 ## Features
 
-- Photo review interface with grid layout
+- Responsive grid layout for photo review
 - Issue flagging (irrelevant content, person mismatch, screen captures)
-- User-by-user navigation
-- Local and S3 image storage support
+- User-by-user navigation with state persistence
+- Local and S3 image storage support with automatic fallback
 - CSV export of audit results
+- Auto-save functionality for audit progress
 
 ## Technical Stack
 
 - React with TypeScript
 - Material-UI (MUI) for UI components
-- React Masonry for grid layout
+- MUI Grid for responsive layout
 - CSV for data storage
 - AWS S3 for image backup storage
+- LocalStorage for state persistence
 
 ## Project Structure
 
@@ -26,6 +28,7 @@ ecrm-checkin-audit/
 │   ├── components/         # React components
 │   │   └── ImageReview.tsx # Main image review component
 │   ├── types.ts           # TypeScript type definitions
+│   ├── config/            # Configuration files
 │   ├── App.tsx            # Main application component
 │   └── index.tsx          # Application entry point
 ├── public/
@@ -41,6 +44,12 @@ ecrm-checkin-audit/
    ```
 
 2. Configure environment:
+   - Create `.env.development` with the following content:
+     ```
+     REACT_APP_S3_BUCKET=ecrm3-web-uploads
+     REACT_APP_S3_REGION=ap-southeast-1
+     REACT_APP_API_URL=http://localhost:3000
+     ```
    - Ensure local `images` directory exists in `public/`
    - Place input CSV file as `updated_input.csv` in `public/`
 
@@ -66,6 +75,13 @@ The application uses a dual-storage approach:
 1. Primary: Local storage in `public/images/`
 2. Fallback: S3 bucket at `ecrm3-web-uploads.s3.ap-southeast-1.amazonaws.com`
 
+## State Persistence
+
+The application maintains state across page reloads:
+1. Current user selection is preserved
+2. Audit progress and changes are automatically saved
+3. Changes persist until explicitly overwritten by a new CSV import
+
 ## Future Improvements
 
 Consider implementing:
@@ -83,7 +99,8 @@ Consider implementing:
 ## Maintenance Guidelines
 
 1. **State Management**:
-   - Consider implementing Redux/Context for larger scale
+   - Uses React hooks for local state
+   - LocalStorage for persistence
    - Keep state updates atomic and predictable
 
 2. **Image Handling**:
