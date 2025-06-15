@@ -1,6 +1,6 @@
 /**
  * ImageReview Component
- * 
+ *
  * A component for displaying and reviewing check-in photos in a grid layout.
  * Provides functionality for:
  * - Displaying images with fallback to S3 storage
@@ -8,7 +8,7 @@
  * - Issue flagging (irrelevant, person mismatch, screen)
  * - Loading states and error handling
  * - User navigation
- * 
+ *
  * @component
  * @example
  * ```tsx
@@ -34,6 +34,7 @@ import ScreenshotMonitorIcon from '@mui/icons-material/ScreenshotMonitor';
 import CloseIcon from '@mui/icons-material/Close';
 import ZoomInIcon from '@mui/icons-material/ZoomIn';
 import BrokenImageIcon from '@mui/icons-material/BrokenImage';
+import { S3_CONFIG } from '../config/constants';
 
 /**
  * Props for the ImageReview component
@@ -83,10 +84,13 @@ const ImageReview: React.FC<ImageReviewProps> = ({
   /**
    * Handles clicking on an image to show preview modal
    * @param {string} imagePath - Path to the image to preview
+   * @param {CheckInRecord} record - The record associated with the image
    */
-  const handleImageClick = (imagePath: string) => {
+  const handleImageClick = (imagePath: string, record: CheckInRecord) => {
     if (!failedImages[imagePath]) {
-      setSelectedImage(imagePath);
+      // If the image failed to load locally, use S3 URL
+      const s3Url = `${S3_CONFIG.BASE_URL}/${S3_CONFIG.IMAGE_PATH}/user-${record.user_id}/${record.file_name}`;
+      setSelectedImage(failedImages[imagePath] ? s3Url : imagePath);
     }
   };
 
@@ -118,7 +122,7 @@ const ImageReview: React.FC<ImageReviewProps> = ({
    */
   const getImageUrl = (record: CheckInRecord) => {
     const localPath = `/images/${record.file_name}`;
-    
+
     return new Promise<string>((resolve, reject) => {
       const img = new Image();
       img.onload = () => resolve(localPath);
@@ -191,8 +195,8 @@ const ImageReview: React.FC<ImageReviewProps> = ({
             }}
           >
             {/* Image container with loading and error states */}
-            <Box 
-              sx={{ 
+            <Box
+              sx={{
                 position: 'relative',
                 minHeight: '200px',
                 display: 'flex',
@@ -229,7 +233,7 @@ const ImageReview: React.FC<ImageReviewProps> = ({
                     onError={async () => {
                       setLoadingImages(prev => ({ ...prev, [record.file_name]: true }));
                       try {
-                        const s3Url = `https://ecrm3-web-uploads.s3.ap-southeast-1.amazonaws.com/Production/ecrm/Images/Selfie/user-${record.user_id}/${record.file_name}`;
+                        const s3Url = `${S3_CONFIG.BASE_URL}/${S3_CONFIG.IMAGE_PATH}/user-${record.user_id}/${record.file_name}`;
                         const img = new Image();
                         img.onload = () => {
                           const imgElement = document.getElementById(`img-${record.file_name}`) as HTMLImageElement;
@@ -244,7 +248,7 @@ const ImageReview: React.FC<ImageReviewProps> = ({
                         handleImageError(record.file_name);
                       }
                     }}
-                    onClick={() => handleImageClick(`/images/${record.file_name}`)}
+                    onClick={() => handleImageClick(`/images/${record.file_name}`, record)}
                     id={`img-${record.file_name}`}
                   />
                   {/* Zoom button */}
@@ -262,7 +266,7 @@ const ImageReview: React.FC<ImageReviewProps> = ({
                           backgroundColor: 'rgba(255, 255, 255, 0.9)',
                         },
                       }}
-                      onClick={() => handleImageClick(`/images/${record.file_name}`)}
+                      onClick={() => handleImageClick(`/images/${record.file_name}`, record)}
                     >
                       <ZoomInIcon />
                     </IconButton>
@@ -343,6 +347,16 @@ const ImageReview: React.FC<ImageReviewProps> = ({
               maxHeight: '90vh',
               objectFit: 'contain',
             }}
+            onError={(e) => {
+              const imgElement = e.target as HTMLImageElement;
+              if (imgElement.src.startsWith('/images/')) {
+                const fileName = imgElement.src.split('/').pop();
+                const record = records.find(r => r.file_name === fileName);
+                if (record) {
+                  imgElement.src = `${S3_CONFIG.BASE_URL}/${S3_CONFIG.IMAGE_PATH}/user-${record.user_id}/${record.file_name}`;
+                }
+              }
+            }}
           />
           <IconButton
             sx={{
@@ -373,4 +387,4 @@ const ImageReview: React.FC<ImageReviewProps> = ({
   );
 };
 
-export default ImageReview; 
+export default ImageReview;
