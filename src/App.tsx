@@ -1,13 +1,13 @@
 /**
  * Main application component for the eCRM Check-in Audit system.
  * This application allows auditors to review and flag issues with user check-in photos.
- * 
+ *
  * Key features:
  * - CSV data loading and processing
  * - User-by-user navigation
  * - Issue flagging and tracking
  * - Export of audit results
- * 
+ *
  * @component
  * @example
  * ```tsx
@@ -22,6 +22,13 @@ import { Container, Box, Button } from '@mui/material';
 import ImageReview from './components/ImageReview';
 import { CheckInRecord } from './types';
 import DownloadIcon from '@mui/icons-material/Download';
+
+// Constants for localStorage keys
+const STORAGE_KEYS = {
+  CURRENT_USER: 'ecrm-current-user',
+  RECORDS: 'ecrm-records',
+  HAS_CHANGES: 'ecrm-has-changes'
+};
 
 /**
  * Material-UI theme configuration
@@ -42,7 +49,7 @@ const theme = createTheme({
 /**
  * Main App Component Implementation
  * Manages application state and data flow
- * 
+ *
  * @returns {JSX.Element} Rendered application
  */
 function App() {
@@ -56,7 +63,10 @@ function App() {
    * Currently selected user ID
    * @type {[string, React.Dispatch<React.SetStateAction<string>>]}
    */
-  const [currentUserId, setCurrentUserId] = useState<string>('');
+  const [currentUserId, setCurrentUserId] = useState<string>(() => {
+    // Initialize from localStorage if available
+    return localStorage.getItem(STORAGE_KEYS.CURRENT_USER) || '';
+  });
 
   /**
    * Loading state indicator
@@ -68,7 +78,10 @@ function App() {
    * Tracks whether there are unsaved changes
    * @type {[boolean, React.Dispatch<React.SetStateAction<boolean>>]}
    */
-  const [hasChanges, setHasChanges] = useState(false);
+  const [hasChanges, setHasChanges] = useState<boolean>(() => {
+    // Initialize from localStorage if available
+    return localStorage.getItem(STORAGE_KEYS.HAS_CHANGES) === 'true';
+  });
 
   /**
    * Effect hook to load and process CSV data on component mount
@@ -82,9 +95,25 @@ function App() {
      */
     const loadData = async () => {
       try {
+        // Try to load from localStorage first
+        const savedRecords = localStorage.getItem(STORAGE_KEYS.RECORDS);
+        if (savedRecords) {
+          const parsedRecords = JSON.parse(savedRecords) as CheckInRecord[];
+          setRecords(parsedRecords);
+          // If we have a saved currentUserId but it's not valid, reset it
+          if (currentUserId && !parsedRecords.some((r: CheckInRecord) => r.user_id === currentUserId)) {
+            setCurrentUserId(parsedRecords[0].user_id);
+          } else if (!currentUserId && parsedRecords.length > 0) {
+            // If no currentUserId is set, set it to the first user
+            setCurrentUserId(parsedRecords[0].user_id);
+          }
+          setLoading(false);
+          return;
+        }
+
         const response = await fetch('/updated_input.csv');
         const text = await response.text();
-        
+
         const lines = text.split('\n');
         const headers = lines[0].split(',');
 
@@ -107,15 +136,18 @@ function App() {
           });
 
         // Sort records chronologically
-        const sortedRecords = parsedRecords.sort((a, b) => 
+        const sortedRecords = parsedRecords.sort((a, b) =>
           new Date(a.check_in_date).getTime() - new Date(b.check_in_date).getTime()
         );
 
         setRecords(sortedRecords);
-        // Set initial user ID to first record's user
-        if (sortedRecords.length > 0) {
+        // Set initial user ID to first record's user if not already set
+        if (!currentUserId && sortedRecords.length > 0) {
           setCurrentUserId(sortedRecords[0].user_id);
         }
+
+        // Save to localStorage
+        localStorage.setItem(STORAGE_KEYS.RECORDS, JSON.stringify(sortedRecords));
       } catch (error) {
         console.error('Error loading CSV:', error);
       } finally {
@@ -124,7 +156,22 @@ function App() {
     };
 
     loadData();
-  }, []);
+  }, [currentUserId]);
+
+  // Effect to persist currentUserId to localStorage
+  useEffect(() => {
+    if (currentUserId) {
+      localStorage.setItem(STORAGE_KEYS.CURRENT_USER, currentUserId);
+    }
+  }, [currentUserId]);
+
+  // Effect to persist records and changes state to localStorage
+  useEffect(() => {
+    if (records.length > 0) {
+      localStorage.setItem(STORAGE_KEYS.RECORDS, JSON.stringify(records));
+      localStorage.setItem(STORAGE_KEYS.HAS_CHANGES, hasChanges.toString());
+    }
+  }, [records, hasChanges]);
 
   /**
    * Updates the issues for a specific check-in record
@@ -176,7 +223,6 @@ function App() {
     a.click();
     document.body.removeChild(a);
     URL.revokeObjectURL(url);
-    setHasChanges(false);
   };
 
   /**
@@ -185,7 +231,7 @@ function App() {
    */
   const handleNextUser = () => {
     const currentIndex = records.findIndex(r => r.user_id === currentUserId);
-    const nextUserRecord = records.find((r, index) => 
+    const nextUserRecord = records.find((r, index) =>
       index > currentIndex && r.user_id !== currentUserId
     );
     if (nextUserRecord) {
@@ -199,7 +245,7 @@ function App() {
    */
   const handlePreviousUser = () => {
     const currentIndex = records.findIndex(r => r.user_id === currentUserId);
-    const prevUserRecord = [...records].reverse().find((r, index) => 
+    const prevUserRecord = [...records].reverse().find((r, index) =>
       records.length - 1 - index < currentIndex && r.user_id !== currentUserId
     );
     if (prevUserRecord) {
@@ -232,7 +278,7 @@ function App() {
                 onClick={handleDownloadCSV}
                 size="large"
               >
-                Download Updated CSV
+                Export to CSV
               </Button>
             </Box>
           )}
