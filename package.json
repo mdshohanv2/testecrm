@@ -25,7 +25,6 @@
   },
   "scripts": {
     "setup": "node src/setupFiles.js",
-    "prestart": "npm run setup",
     "start": "react-scripts start",
     "build": "react-scripts build",
     "test": "react-scripts test",

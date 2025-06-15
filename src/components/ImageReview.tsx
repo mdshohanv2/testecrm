@@ -67,8 +67,10 @@ const ImageReview: React.FC<ImageReviewProps> = ({
 }) => {
   // Local state management
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
+  const [selectedRecord, setSelectedRecord] = useState<CheckInRecord | null>(null);
   const [loadingImages, setLoadingImages] = useState<{ [key: string]: boolean }>({});
   const [failedImages, setFailedImages] = useState<{ [key: string]: boolean }>({});
+  const [imageUrls, setImageUrls] = useState<{ [key: string]: string }>({});
 
   /**
    * Responsive breakpoints configuration for the masonry grid
@@ -87,10 +89,16 @@ const ImageReview: React.FC<ImageReviewProps> = ({
    * @param {CheckInRecord} record - The record associated with the image
    */
   const handleImageClick = (imagePath: string, record: CheckInRecord) => {
-    if (!failedImages[imagePath]) {
+    setSelectedRecord(record);
+    if (failedImages[imagePath]) {
       // If the image failed to load locally, use S3 URL
       const s3Url = `${S3_CONFIG.BASE_URL}/${S3_CONFIG.IMAGE_PATH}/user-${record.user_id}/${record.file_name}`;
-      setSelectedImage(failedImages[imagePath] ? s3Url : imagePath);
+      setSelectedImage(s3Url);
+    } else if (imageUrls[record.file_name]) {
+      // Use cached URL if available
+      setSelectedImage(imageUrls[record.file_name]);
+    } else {
+      setSelectedImage(imagePath);
     }
   };
 
@@ -99,6 +107,7 @@ const ImageReview: React.FC<ImageReviewProps> = ({
    */
   const handleCloseModal = () => {
     setSelectedImage(null);
+    setSelectedRecord(null);
   };
 
   /**
@@ -239,6 +248,8 @@ const ImageReview: React.FC<ImageReviewProps> = ({
                           const imgElement = document.getElementById(`img-${record.file_name}`) as HTMLImageElement;
                           if (imgElement) {
                             imgElement.src = s3Url;
+                            // Cache the S3 URL for future use
+                            setImageUrls(prev => ({ ...prev, [record.file_name]: s3Url }));
                             handleImageLoad(record.file_name);
                           }
                         };
@@ -348,13 +359,11 @@ const ImageReview: React.FC<ImageReviewProps> = ({
               objectFit: 'contain',
             }}
             onError={(e) => {
-              const imgElement = e.target as HTMLImageElement;
-              if (imgElement.src.startsWith('/images/')) {
-                const fileName = imgElement.src.split('/').pop();
-                const record = records.find(r => r.file_name === fileName);
-                if (record) {
-                  imgElement.src = `${S3_CONFIG.BASE_URL}/${S3_CONFIG.IMAGE_PATH}/user-${record.user_id}/${record.file_name}`;
-                }
+              if (selectedRecord && selectedImage?.startsWith('/images/')) {
+                const s3Url = `${S3_CONFIG.BASE_URL}/${S3_CONFIG.IMAGE_PATH}/user-${selectedRecord.user_id}/${selectedRecord.file_name}`;
+                setSelectedImage(s3Url);
+                // Cache the S3 URL for future use
+                setImageUrls(prev => ({ ...prev, [selectedRecord.file_name]: s3Url }));
               }
             }}
           />

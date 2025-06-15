@@ -7,8 +7,7 @@ if (!fs.existsSync(publicImagesDir)) {
   fs.mkdirSync(publicImagesDir, { recursive: true });
 }
 
-// Create symbolic link for updated_input.csv
-const inputCsvSource = path.join(__dirname, '../../updated_input.csv');
+// Ensure the CSV file exists
 const inputCsvDest = path.join(__dirname, '../public/updated_input.csv');
 if (!fs.existsSync(inputCsvDest)) {
   try {
@@ -34,11 +33,11 @@ try {
 } catch (error) {
   console.error('Failed to create symbolic link for images directory:', error);
   console.log('Falling back to copying individual files...');
-  
+
   // If symlink fails, create directory and copy files individually
   fs.mkdirSync(imagesDestDir, { recursive: true });
   const files = fs.readdirSync(imagesSourceDir);
-  
+
   files.forEach(file => {
     if (file.endsWith('.jpg')) {
       const sourcePath = path.join(imagesSourceDir, file);
@@ -50,4 +49,4 @@ try {
       }
     }
   });
-} 
+}
