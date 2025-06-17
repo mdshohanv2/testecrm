@@ -23,7 +23,7 @@
  */
 
 import React, { useState } from 'react';
-import { Box, Button, Typography, Paper, ButtonGroup, Modal, IconButton, CircularProgress, Grid } from '@mui/material';
+import { Box, Button, Typography, Paper, ButtonGroup, Modal, IconButton, CircularProgress, Grid, AppBar, Toolbar } from '@mui/material';
 import { CheckInRecord } from '../types';
 import NavigateNextIcon from '@mui/icons-material/NavigateNext';
 import NavigateBeforeIcon from '@mui/icons-material/NavigateBefore';
@@ -33,6 +33,7 @@ import ScreenshotMonitorIcon from '@mui/icons-material/ScreenshotMonitor';
 import CloseIcon from '@mui/icons-material/Close';
 import ZoomInIcon from '@mui/icons-material/ZoomIn';
 import BrokenImageIcon from '@mui/icons-material/BrokenImage';
+import BlockIcon from '@mui/icons-material/Block';
 import { S3_CONFIG } from '../config/constants';
 
 /**
@@ -157,172 +158,258 @@ const ImageReview: React.FC<ImageReviewProps> = ({
     setFailedImages(prev => ({ ...prev, [fileName]: true }));
   };
 
+  /**
+   * Toggles all images for the current user as irrelevant/not irrelevant
+   */
+  const handleMarkAllIrrelevant = () => {
+    // Check if all images are currently marked as irrelevant
+    const allIrrelevant = records.every(record => record.issues?.irrelevant);
+
+    // Toggle: if all are irrelevant, unflag all; otherwise, flag all as irrelevant
+    const newIrrelevantState = !allIrrelevant;
+
+    records.forEach(record => {
+      onUpdateIssues(record.file_name, {
+        ...record.issues,
+        irrelevant: newIrrelevantState
+      });
+    });
+  };
+
+  // Check if all images for current user are marked as irrelevant
+  const allImagesIrrelevant = records.length > 0 && records.every(record => record.issues?.irrelevant);
+
   return (
     <Box>
-      {/* User navigation header */}
-      <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', mb: 3 }}>
-        <Button
-          startIcon={<NavigateBeforeIcon />}
-          onClick={onPreviousUser}
-          variant="contained"
-          disabled={!navigationState.hasPrevious}
-        >
-          Previous User
-        </Button>
-        <Typography variant="h4" component="h1">
-          User ID: {currentUserId} ({navigationState.currentIndex} of {navigationState.totalUsers})
-        </Typography>
-        <Button
-          endIcon={<NavigateNextIcon />}
-          onClick={onNextUser}
-          variant="contained"
-          disabled={!navigationState.hasNext}
-        >
-          Next User
-        </Button>
-      </Box>
+      {/* Floating navigation header */}
+      <AppBar position="sticky" sx={{ top: 0, zIndex: 1100 }}>
+        <Toolbar>
+          <Button
+            startIcon={<NavigateBeforeIcon />}
+            onClick={onPreviousUser}
+            variant="contained"
+            disabled={!navigationState.hasPrevious}
+            sx={{
+              color: 'primary.main',
+              backgroundColor: 'white',
+              '&:hover': {
+                backgroundColor: 'grey.100',
+              },
+              '&:disabled': {
+                backgroundColor: 'grey.300',
+                color: 'grey.500',
+              }
+            }}
+          >
+            Previous User
+          </Button>
 
-      {/* Grid of images */}
-      <Grid container spacing={2}>
-        {records.map((record) => (
-          <Grid item xs={12} sm={6} md={4} lg={3} key={record.file_name}>
-            <Paper
-              sx={{
-                p: 1,
-                backgroundColor: '#f5f5f5',
-                position: 'relative',
-                height: '100%',
-                '&:hover .zoom-icon': {
-                  opacity: 1,
-                },
-              }}
-            >
-              {/* Image container with loading and error states */}
-              <Box
+          <Button
+            startIcon={<BlockIcon />}
+            onClick={handleMarkAllIrrelevant}
+            variant="contained"
+            sx={{
+              color: allImagesIrrelevant ? 'white' : 'error.main',
+              backgroundColor: allImagesIrrelevant ? 'error.main' : 'white',
+              ml: 2,
+              '&:hover': {
+                backgroundColor: allImagesIrrelevant ? 'error.dark' : 'error.50',
+              }
+            }}
+          >
+            {allImagesIrrelevant ? 'Unflag All Irrelevant' : 'Mark All Irrelevant'}
+          </Button>
+
+          <Typography variant="h6" component="div" sx={{ flexGrow: 1, textAlign: 'center' }}>
+            User ID: {currentUserId} ({navigationState.currentIndex} of {navigationState.totalUsers})
+          </Typography>
+          <Button
+            endIcon={<NavigateNextIcon />}
+            onClick={onNextUser}
+            variant="contained"
+            disabled={!navigationState.hasNext}
+            sx={{
+              color: 'primary.main',
+              backgroundColor: 'white',
+              '&:hover': {
+                backgroundColor: 'grey.100',
+              },
+              '&:disabled': {
+                backgroundColor: 'grey.300',
+                color: 'grey.500',
+              }
+            }}
+          >
+            Next User
+          </Button>
+        </Toolbar>
+      </AppBar>
+
+      {/* Content with top margin to account for floating header */}
+      <Box sx={{ mt: 2 }}>
+        {/* Grid of images */}
+        <Grid container spacing={2}>
+          {records.map((record) => (
+            <Grid item xs={12} sm={6} md={4} lg={3} key={record.file_name}>
+              <Paper
                 sx={{
+                  p: 1,
+                  backgroundColor: '#f5f5f5',
                   position: 'relative',
-                  minHeight: '200px',
-                  display: 'flex',
-                  justifyContent: 'center',
-                  alignItems: 'center'
+                  height: '100%',
+                  '&:hover .zoom-icon': {
+                    opacity: 1,
+                  },
                 }}
               >
-                {/* Loading spinner */}
-                {loadingImages[record.file_name] && (
-                  <Box sx={{ position: 'absolute', display: 'flex', justifyContent: 'center', alignItems: 'center', width: '100%', height: '100%' }}>
-                    <CircularProgress />
-                  </Box>
-                )}
-                {/* Error state */}
-                {failedImages[record.file_name] ? (
-                  <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1 }}>
-                    <BrokenImageIcon sx={{ fontSize: 60, color: 'text.secondary' }} />
-                    <Typography color="text.secondary">Image not found</Typography>
-                  </Box>
-                ) : (
-                  <React.Fragment>
-                    {/* Image with fallback handling */}
-                    <img
-                      src={`/images/${record.file_name}`}
-                      alt={`Check-in for user ${record.user_id}`}
-                      loading="lazy"
-                      style={{
-                        width: '100%',
-                        height: 'auto',
-                        display: 'block',
-                        cursor: 'pointer',
-                      }}
-                      onLoad={() => handleImageLoad(record.file_name)}
-                      onError={async () => {
-                        setLoadingImages(prev => ({ ...prev, [record.file_name]: true }));
-                        try {
-                          const s3Url = `${S3_CONFIG.BASE_URL}/${S3_CONFIG.IMAGE_PATH}/user-${record.user_id}/${record.file_name}`;
-                          const img = new Image();
-                          img.onload = () => {
-                            const imgElement = document.getElementById(`img-${record.file_name}`) as HTMLImageElement;
-                            if (imgElement) {
-                              imgElement.src = s3Url;
-                              setImageUrls(prev => ({ ...prev, [record.file_name]: s3Url }));
-                              handleImageLoad(record.file_name);
-                            }
-                          };
-                          img.onerror = () => handleImageError(record.file_name);
-                          img.src = s3Url;
-                        } catch (error) {
-                          handleImageError(record.file_name);
-                        }
-                      }}
-                      onClick={() => handleImageClick(`/images/${record.file_name}`, record)}
-                      id={`img-${record.file_name}`}
-                    />
-                    {/* Zoom button */}
-                    {!loadingImages[record.file_name] && (
-                      <IconButton
-                        className="zoom-icon"
-                        sx={{
-                          position: 'absolute',
-                          top: '8px',
-                          right: '8px',
-                          backgroundColor: 'rgba(255, 255, 255, 0.8)',
-                          opacity: 0,
-                          transition: 'opacity 0.2s',
-                          '&:hover': {
-                            backgroundColor: 'rgba(255, 255, 255, 0.9)',
-                          },
+                {/* Image container with loading and error states */}
+                <Box
+                  sx={{
+                    position: 'relative',
+                    minHeight: '200px',
+                    display: 'flex',
+                    justifyContent: 'center',
+                    alignItems: 'center'
+                  }}
+                >
+                  {/* Loading spinner */}
+                  {loadingImages[record.file_name] && (
+                    <Box sx={{ position: 'absolute', display: 'flex', justifyContent: 'center', alignItems: 'center', width: '100%', height: '100%' }}>
+                      <CircularProgress />
+                    </Box>
+                  )}
+                  {/* Error state */}
+                  {failedImages[record.file_name] ? (
+                    <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1 }}>
+                      <BrokenImageIcon sx={{ fontSize: 60, color: 'text.secondary' }} />
+                      <Typography color="text.secondary">Image not found</Typography>
+                    </Box>
+                  ) : (
+                    <React.Fragment>
+                      {/* Image with fallback handling */}
+                      <img
+                        src={`/images/${record.file_name}`}
+                        alt={`Check-in for user ${record.user_id}`}
+                        loading="lazy"
+                        style={{
+                          width: '100%',
+                          height: 'auto',
+                          display: 'block',
+                          cursor: 'pointer',
+                        }}
+                        onLoad={() => handleImageLoad(record.file_name)}
+                        onError={async () => {
+                          setLoadingImages(prev => ({ ...prev, [record.file_name]: true }));
+                          try {
+                            const s3Url = `${S3_CONFIG.BASE_URL}/${S3_CONFIG.IMAGE_PATH}/user-${record.user_id}/${record.file_name}`;
+                            const img = new Image();
+                            img.onload = () => {
+                              const imgElement = document.getElementById(`img-${record.file_name}`) as HTMLImageElement;
+                              if (imgElement) {
+                                imgElement.src = s3Url;
+                                setImageUrls(prev => ({ ...prev, [record.file_name]: s3Url }));
+                                handleImageLoad(record.file_name);
+                              }
+                            };
+                            img.onerror = () => handleImageError(record.file_name);
+                            img.src = s3Url;
+                          } catch (error) {
+                            handleImageError(record.file_name);
+                          }
                         }}
                         onClick={() => handleImageClick(`/images/${record.file_name}`, record)}
-                      >
-                        <ZoomInIcon />
-                      </IconButton>
-                    )}
-                  </React.Fragment>
-                )}
-              </Box>
-              {/* Date display */}
-              <Box sx={{ mt: 1, mb: 2 }}>
-                <Typography variant="subtitle1" align="center" gutterBottom>
-                  {formatDate(record.check_in_date)}
-                </Typography>
-              </Box>
-              {/* Issue flagging buttons */}
-              <Box sx={{ display: 'flex', justifyContent: 'center' }}>
-                <ButtonGroup variant="contained" size="small">
-                  <Button
-                    color={record.issues?.irrelevant ? 'error' : 'primary'}
-                    onClick={() => onUpdateIssues(record.file_name, {
-                      ...record.issues,
-                      irrelevant: !record.issues?.irrelevant
-                    })}
-                    startIcon={<ThumbDownIcon />}
-                  >
-                    Irrelevant
-                  </Button>
-                  <Button
-                    color={record.issues?.person_mismatch ? 'error' : 'primary'}
-                    onClick={() => onUpdateIssues(record.file_name, {
-                      ...record.issues,
-                      person_mismatch: !record.issues?.person_mismatch
-                    })}
-                    startIcon={<PersonOffIcon />}
-                  >
-                    Person Mismatch
-                  </Button>
-                  <Button
-                    color={record.issues?.screen ? 'error' : 'primary'}
-                    onClick={() => onUpdateIssues(record.file_name, {
-                      ...record.issues,
-                      screen: !record.issues?.screen
-                    })}
-                    startIcon={<ScreenshotMonitorIcon />}
-                  >
-                    Screen
-                  </Button>
-                </ButtonGroup>
-              </Box>
-            </Paper>
-          </Grid>
-        ))}
-      </Grid>
+                        id={`img-${record.file_name}`}
+                      />
+                      {/* Zoom button */}
+                      {!loadingImages[record.file_name] && (
+                        <IconButton
+                          className="zoom-icon"
+                          sx={{
+                            position: 'absolute',
+                            top: '8px',
+                            right: '8px',
+                            backgroundColor: 'rgba(255, 255, 255, 0.8)',
+                            opacity: 0,
+                            transition: 'opacity 0.2s',
+                            '&:hover': {
+                              backgroundColor: 'rgba(255, 255, 255, 0.9)',
+                            },
+                          }}
+                          onClick={() => handleImageClick(`/images/${record.file_name}`, record)}
+                        >
+                          <ZoomInIcon />
+                        </IconButton>
+                      )}
+                    </React.Fragment>
+                  )}
+                </Box>
+                {/* Date display */}
+                <Box sx={{ mt: 1, mb: 2 }}>
+                  <Typography variant="subtitle1" align="center" gutterBottom>
+                    {formatDate(record.check_in_date)}
+                  </Typography>
+                </Box>
+                {/* Issue flagging buttons */}
+                <Box sx={{ display: 'flex', justifyContent: 'center' }}>
+                  <ButtonGroup variant="contained" size="medium">
+                    <Button
+                      color={record.issues?.irrelevant ? 'error' : 'primary'}
+                      onClick={() => onUpdateIssues(record.file_name, {
+                        ...record.issues,
+                        irrelevant: !record.issues?.irrelevant
+                      })}
+                      startIcon={<ThumbDownIcon />}
+                      sx={{
+                        py: 1.5,
+                        px: 2,
+                        minHeight: '48px',
+                        fontSize: '0.875rem',
+                        fontWeight: 500
+                      }}
+                    >
+                      Irrelevant
+                    </Button>
+                    <Button
+                      color={record.issues?.person_mismatch ? 'error' : 'primary'}
+                      onClick={() => onUpdateIssues(record.file_name, {
+                        ...record.issues,
+                        person_mismatch: !record.issues?.person_mismatch
+                      })}
+                      startIcon={<PersonOffIcon />}
+                      sx={{
+                        py: 1.5,
+                        px: 2,
+                        minHeight: '48px',
+                        fontSize: '0.875rem',
+                        fontWeight: 500
+                      }}
+                    >
+                      Person Mismatch
+                    </Button>
+                    <Button
+                      color={record.issues?.screen ? 'error' : 'primary'}
+                      onClick={() => onUpdateIssues(record.file_name, {
+                        ...record.issues,
+                        screen: !record.issues?.screen
+                      })}
+                      startIcon={<ScreenshotMonitorIcon />}
+                      sx={{
+                        py: 1.5,
+                        px: 2,
+                        minHeight: '48px',
+                        fontSize: '0.875rem',
+                        fontWeight: 500
+                      }}
+                    >
+                      Screen
+                    </Button>
+                  </ButtonGroup>
+                </Box>
+              </Paper>
+            </Grid>
+          ))}
+        </Grid>
+      </Box>
 
       {/* Image preview modal */}
       <Modal
