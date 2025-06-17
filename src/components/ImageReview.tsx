@@ -50,6 +50,13 @@ interface ImageReviewProps {
   onNextUser: () => void;
   /** Callback for navigating to previous user */
   onPreviousUser: () => void;
+  /** Navigation state information */
+  navigationState: {
+    hasNext: boolean;
+    hasPrevious: boolean;
+    currentIndex: number;
+    totalUsers: number;
+  };
 }
 
 /**
@@ -63,6 +70,7 @@ const ImageReview: React.FC<ImageReviewProps> = ({
   onUpdateIssues,
   onNextUser,
   onPreviousUser,
+  navigationState,
 }) => {
   // Local state management
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
@@ -157,16 +165,18 @@ const ImageReview: React.FC<ImageReviewProps> = ({
           startIcon={<NavigateBeforeIcon />}
           onClick={onPreviousUser}
           variant="contained"
+          disabled={!navigationState.hasPrevious}
         >
           Previous User
         </Button>
         <Typography variant="h4" component="h1">
-          User ID: {currentUserId}
+          User ID: {currentUserId} ({navigationState.currentIndex} of {navigationState.totalUsers})
         </Typography>
         <Button
           endIcon={<NavigateNextIcon />}
           onClick={onNextUser}
           variant="contained"
+          disabled={!navigationState.hasNext}
         >
           Next User
         </Button>

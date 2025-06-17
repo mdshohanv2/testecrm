@@ -136,10 +136,16 @@ function App() {
             };
           });
 
-        // Sort records chronologically
-        const sortedRecords = parsedRecords.sort((a, b) =>
-          new Date(a.check_in_date).getTime() - new Date(b.check_in_date).getTime()
-        );
+        // Sort records by user ID first, then chronologically within each user
+        const sortedRecords = parsedRecords.sort((a, b) => {
+          // First, compare user IDs numerically
+          const userComparison = parseInt(a.user_id) - parseInt(b.user_id);
+          if (userComparison !== 0) {
+            return userComparison;
+          }
+          // If same user, sort by date chronologically
+          return new Date(a.check_in_date).getTime() - new Date(b.check_in_date).getTime();
+        });
 
         setRecords(sortedRecords);
         // Set initial user ID to first record's user if not already set
@@ -229,36 +235,69 @@ function App() {
   };
 
   /**
+   * Gets all unique user IDs from the records
+   * Records are already sorted by user ID, so we can optimize this
+   * @returns {string[]} Array of unique user IDs
+   */
+  const getUniqueUsers = (): string[] => {
+    // Since records are sorted by user ID, we can just get unique values in order
+    const uniqueUsers: string[] = [];
+    let lastUserId = '';
+
+    for (const record of records) {
+      if (record.user_id !== lastUserId) {
+        uniqueUsers.push(record.user_id);
+        lastUserId = record.user_id;
+      }
+    }
+
+    return uniqueUsers;
+  };
+
+  /**
    * Navigates to the next user in the dataset
-   * Finds the first record with a different user_id after the current user
+   * Uses unique user list to ensure all users are accessible
    */
   const handleNextUser = () => {
-    const currentIndex = records.findIndex(r => r.user_id === currentUserId);
-    const nextUserRecord = records.find((r, index) =>
-      index > currentIndex && r.user_id !== currentUserId
-    );
-    if (nextUserRecord) {
-      setCurrentUserId(nextUserRecord.user_id);
+    const uniqueUsers = getUniqueUsers();
+    const currentIndex = uniqueUsers.indexOf(currentUserId);
+    if (currentIndex < uniqueUsers.length - 1) {
+      setCurrentUserId(uniqueUsers[currentIndex + 1]);
     }
   };
 
   /**
    * Navigates to the previous user in the dataset
-   * Finds the last record with a different user_id before the current user
+   * Uses unique user list to ensure all users are accessible
    */
   const handlePreviousUser = () => {
-    const currentIndex = records.findIndex(r => r.user_id === currentUserId);
-    const prevUserRecord = [...records].reverse().find((r, index) =>
-      records.length - 1 - index < currentIndex && r.user_id !== currentUserId
-    );
-    if (prevUserRecord) {
-      setCurrentUserId(prevUserRecord.user_id);
+    const uniqueUsers = getUniqueUsers();
+    const currentIndex = uniqueUsers.indexOf(currentUserId);
+    if (currentIndex > 0) {
+      setCurrentUserId(uniqueUsers[currentIndex - 1]);
     }
+  };
+
+  /**
+   * Gets navigation state for the current user
+   * @returns {Object} Navigation state with hasNext and hasPrevious flags
+   */
+  const getNavigationState = () => {
+    const uniqueUsers = getUniqueUsers();
+    const currentIndex = uniqueUsers.indexOf(currentUserId);
+    return {
+      hasNext: currentIndex < uniqueUsers.length - 1,
+      hasPrevious: currentIndex > 0,
+      currentIndex: currentIndex + 1,
+      totalUsers: uniqueUsers.length
+    };
   };
 
   if (loading) {
     return <div>Loading...</div>;
   }
+
+  const navigationState = getNavigationState();
 
   return (
     <ThemeProvider theme={theme}>
@@ -271,6 +310,7 @@ function App() {
             onUpdateIssues={handleUpdateIssues}
             onNextUser={handleNextUser}
             onPreviousUser={handlePreviousUser}
+            navigationState={navigationState}
           />
           {hasChanges && (
             <Box sx={{ mt: 3, display: 'flex', justifyContent: 'center' }}>
