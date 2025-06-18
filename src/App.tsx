@@ -264,6 +264,8 @@ function App() {
     const currentIndex = uniqueUsers.indexOf(currentUserId);
     if (currentIndex < uniqueUsers.length - 1) {
       setCurrentUserId(uniqueUsers[currentIndex + 1]);
+      // Scroll to top when navigating to next user
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
 
@@ -276,6 +278,8 @@ function App() {
     const currentIndex = uniqueUsers.indexOf(currentUserId);
     if (currentIndex > 0) {
       setCurrentUserId(uniqueUsers[currentIndex - 1]);
+      // Scroll to top when navigating to previous user
+      window.scrollTo({ top: 0, behavior: 'smooth' });
     }
   };
 

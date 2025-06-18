@@ -155,6 +155,9 @@ const ImageReview: React.FC<ImageReviewProps> = ({
         irrelevant: newIrrelevantState
       });
     });
+
+    // Scroll to top after bulk operation to show the updated state
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   // Check if all images for current user are marked as irrelevant
