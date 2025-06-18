@@ -59,6 +59,15 @@ The eCRM Check-in Audit System is a React TypeScript application designed for au
 - **Navigation State**: Tracks current position (e.g., "User 3 of 150")
 - **Benefits**: All users accessible, predictable navigation, clear position indicators
 
+#### **Auto Scroll Functionality**
+- **Implementation**: Smooth scroll to top on user navigation
+- **Triggers**: Next User, Previous User, and Bulk Operations
+- **Code**:
+  ```typescript
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+  ```
+- **Benefits**: Consistent UX, users always start from top of new user's images
+
 ### 3. UI/UX Improvements
 
 #### **Floating Header**
@@ -99,9 +108,37 @@ The eCRM Check-in Audit System is a React TypeScript application designed for au
 - **Fallback**: S3 bucket at `ecrm3-web-uploads.s3.ap-southeast-1.amazonaws.com`
 - **Implementation**: Automatic fallback when local images fail to load
 
+#### **URL Support (NEW)**
+- **Feature**: Support for direct URLs in CSV "Check-In Photo" column
+- **URL Detection**:
+  ```typescript
+  const isUrl = (str: string): boolean => {
+    try {
+      new URL(str);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+  ```
+- **Smart Image Source**:
+  ```typescript
+  const getImageSource = (fileName: string): string => {
+    if (isUrl(fileName)) {
+      return fileName; // Use the URL directly
+    }
+    return `/images/${fileName}`; // Use local path
+  };
+  ```
+- **Fallback Strategy**:
+  1. **URL in CSV** → Load directly from URL
+  2. **Local filename** → Try `/images/filename` → Fallback to S3
+  3. **Error handling** → Show appropriate error states
+- **Benefits**: Flexible data sources, automatic detection, backward compatible
+
 #### **Loading States**
 - **Spinner**: Shows during image loading
-- **Error Handling**: Graceful fallback to S3
+- **Error Handling**: Graceful fallback to S3 (for local files only)
 - **Caching**: S3 URLs cached to prevent repeated requests
 
 ### 5. Component Architecture
@@ -117,6 +154,7 @@ The eCRM Check-in Audit System is a React TypeScript application designed for au
   - `handleUpdateIssues()`: Issue flagging
   - `handleDownloadCSV()`: Export with preserved changes
   - `getUniqueUsers()`: Optimized user list generation
+  - `handleNextUser()` / `handlePreviousUser()`: Navigation with auto-scroll
 
 #### **ImageReview.tsx - Main Component**
 - **Responsibilities**:
@@ -124,11 +162,13 @@ The eCRM Check-in Audit System is a React TypeScript application designed for au
   - Issue flagging UI
   - Modal zoom functionality
   - Bulk operations
+  - URL and local file handling
 - **Key Features**:
   - Responsive grid layout
   - Image zoom with S3 fallback
   - Issue flagging buttons
   - Floating header with navigation
+  - Smart image source detection
 
 ### 6. Type System
 
@@ -138,7 +178,7 @@ interface CheckInRecord {
   id: string;
   user_id: string;
   check_in_date: string;
-  file_name: string;
+  file_name: string; // Can be filename or URL
   issues?: {
     irrelevant?: boolean;
     person_mismatch?: boolean;
@@ -176,6 +216,7 @@ interface NavigationState {
 - **Lazy Loading**: Images load as needed
 - **Caching**: S3 URLs cached to prevent repeated requests
 - **Error Recovery**: Automatic fallback mechanisms
+- **URL Support**: Direct loading from external URLs
 
 #### **Data Processing**
 - **Optimized Sorting**: User-first approach reduces complexity
@@ -203,16 +244,20 @@ interface NavigationState {
 2. **Bulk Operations**: Toggle "Mark All Irrelevant" functionality
 3. **Enhanced Navigation**: No users missed regardless of check-in dates
 4. **Improved Accessibility**: Larger touch targets and better UX
+5. **Auto Scroll**: Smooth scroll to top on user navigation
+6. **URL Support**: Direct loading of images from URLs in CSV
 
 #### **Changed Features**
 1. **Data Sorting**: User-first, then chronological within users
 2. **Button Styling**: White backgrounds with proper hover states
 3. **Navigation Logic**: Optimized user list generation
+4. **Image Loading**: Smart detection of URLs vs local files
 
 #### **Fixed Issues**
 1. **User Navigation**: Users without early check-ins no longer missed
 2. **Code Quality**: Removed unused variables and functions
 3. **Button Sizing**: Improved accessibility with larger touch targets
+4. **Scroll Behavior**: Consistent scroll to top on all navigation actions
 
 ## Development Guidelines
 
@@ -228,7 +273,8 @@ interface NavigationState {
 - **Updates**: Keep state updates atomic and predictable
 
 ### **Image Handling**
-- **Fallback Strategy**: Always implement S3 fallback for missing images
+- **Fallback Strategy**: Always implement S3 fallback for missing local images
+- **URL Support**: Handle both local files and direct URLs
 - **Loading States**: Show appropriate loading indicators
 - **Error Handling**: Graceful degradation for failed loads
 
@@ -236,6 +282,12 @@ interface NavigationState {
 - **User-First**: Always consider user experience in navigation
 - **Position Tracking**: Maintain clear position indicators
 - **Bulk Operations**: Consider efficiency for large datasets
+- **Auto Scroll**: Ensure consistent scroll behavior
+
+### **CSV Data Handling**
+- **Flexible Sources**: Support both filenames and URLs in "Check-In Photo" column
+- **URL Detection**: Automatically detect and handle direct URLs
+- **Backward Compatibility**: Maintain support for existing local file structure
 
 ## Known Limitations & Future Improvements
 
@@ -244,6 +296,7 @@ interface NavigationState {
 2. **No Real-time Updates**: Changes not synchronized across sessions
 3. **Limited Image Formats**: Only supports common image formats
 4. **No Batch Export**: Can only export all data at once
+5. **URL Validation**: Basic URL validation (could be enhanced)
 
 ### **Planned Improvements**
 1. **Authentication System**: User login and role-based access
@@ -252,6 +305,7 @@ interface NavigationState {
 4. **Performance Optimization**: Virtual scrolling for large datasets
 5. **Automated Detection**: ML-based issue detection
 6. **Audit History**: Track changes and modifications
+7. **Enhanced URL Support**: Better URL validation and error handling
 
 ## File Structure Reference
 
@@ -283,7 +337,7 @@ ecrm-checkin-audit/
 2. **Start Development**: `npm start`
 3. **Key Files to Review**:
    - `src/App.tsx`: Main application logic
-   - `src/components/ImageReview.tsx`: UI component
+   - `src/components/ImageReview.tsx`: UI component with URL support
    - `src/types.ts`: Type definitions
    - `src/config/constants.ts`: Configuration
 
@@ -291,13 +345,20 @@ ecrm-checkin-audit/
    - Data loads from CSV → Sorted by user → Stored in localStorage
    - Navigation uses unique user list → Filtered records displayed
    - Changes saved automatically → CSV export preserves all changes
+   - Images load from URLs or local files → S3 fallback for local files
+
+5. **CSV Data Format**:
+   - **Check-In Photo column**: Can contain filenames or direct URLs
+   - **URL Detection**: Automatic detection and handling
+   - **Fallback Strategy**: Local → S3 for filenames, direct loading for URLs
 
 ## Support & Maintenance
 
 - **Code Style**: Follow existing patterns and Material-UI guidelines
 - **Documentation**: Update this memory bank for significant changes
-- **Testing**: Test navigation, bulk operations, and data persistence
+- **Testing**: Test navigation, bulk operations, data persistence, and URL handling
 - **Performance**: Monitor image loading and large dataset handling
+- **URL Support**: Test with various URL formats and error scenarios
 
 ---
 

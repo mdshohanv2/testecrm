@@ -140,6 +140,32 @@ const ImageReview: React.FC<ImageReviewProps> = ({
   };
 
   /**
+   * Checks if a string is a valid URL
+   * @param {string} str - String to check
+   * @returns {boolean} True if the string is a valid URL
+   */
+  const isUrl = (str: string): boolean => {
+    try {
+      new URL(str);
+      return true;
+    } catch {
+      return false;
+    }
+  };
+
+  /**
+   * Gets the appropriate image source based on the file_name field
+   * @param {string} fileName - The file_name from the record
+   * @returns {string} The image source URL
+   */
+  const getImageSource = (fileName: string): string => {
+    if (isUrl(fileName)) {
+      return fileName; // Use the URL directly
+    }
+    return `/images/${fileName}`; // Use local path
+  };
+
+  /**
    * Toggles all images for the current user as irrelevant/not irrelevant
    */
   const handleMarkAllIrrelevant = () => {
@@ -272,7 +298,7 @@ const ImageReview: React.FC<ImageReviewProps> = ({
                     <React.Fragment>
                       {/* Image with fallback handling */}
                       <img
-                        src={`/images/${record.file_name}`}
+                        src={getImageSource(record.file_name)}
                         alt={`Check-in for user ${record.user_id}`}
                         loading="lazy"
                         style={{
@@ -285,6 +311,13 @@ const ImageReview: React.FC<ImageReviewProps> = ({
                         onError={async () => {
                           setLoadingImages(prev => ({ ...prev, [record.file_name]: true }));
                           try {
+                            // If it's already a URL, don't try S3 fallback
+                            if (isUrl(record.file_name)) {
+                              handleImageError(record.file_name);
+                              return;
+                            }
+
+                            // Try S3 fallback for local files
                             const s3Url = `${S3_CONFIG.BASE_URL}/${S3_CONFIG.IMAGE_PATH}/user-${record.user_id}/${record.file_name}`;
                             const img = new Image();
                             img.onload = () => {
@@ -301,7 +334,7 @@ const ImageReview: React.FC<ImageReviewProps> = ({
                             handleImageError(record.file_name);
                           }
                         }}
-                        onClick={() => handleImageClick(`/images/${record.file_name}`, record)}
+                        onClick={() => handleImageClick(getImageSource(record.file_name), record)}
                         id={`img-${record.file_name}`}
                       />
                       {/* Zoom button */}
@@ -319,7 +352,7 @@ const ImageReview: React.FC<ImageReviewProps> = ({
                               backgroundColor: 'rgba(255, 255, 255, 0.9)',
                             },
                           }}
-                          onClick={() => handleImageClick(`/images/${record.file_name}`, record)}
+                          onClick={() => handleImageClick(getImageSource(record.file_name), record)}
                         >
                           <ZoomInIcon />
                         </IconButton>
@@ -424,7 +457,7 @@ const ImageReview: React.FC<ImageReviewProps> = ({
               objectFit: 'contain',
             }}
             onError={(e) => {
-              if (selectedRecord && selectedImage?.startsWith('/images/')) {
+              if (selectedRecord && !isUrl(selectedRecord.file_name) && selectedImage?.startsWith('/images/')) {
                 const s3Url = `${S3_CONFIG.BASE_URL}/${S3_CONFIG.IMAGE_PATH}/user-${selectedRecord.user_id}/${selectedRecord.file_name}`;
                 setSelectedImage(s3Url);
                 setImageUrls(prev => ({ ...prev, [selectedRecord.file_name]: s3Url }));
