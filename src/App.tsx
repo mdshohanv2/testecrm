@@ -5,10 +5,12 @@
  * Manages the overall application state, user selection, and data persistence.
  *
  * Features:
- * - User selection and persistence
- * - CSV data management
+ * - User selection and persistence with improved navigation
+ * - CSV data management with user-first sorting
  * - LocalStorage state persistence
  * - Error boundary implementation
+ * - Bulk operations support
+ * - Navigation state tracking
  *
  * @component
  * @returns {JSX.Element} App component
@@ -116,7 +118,6 @@ function App() {
         const text = await response.text();
 
         const lines = text.split('\n');
-        const headers = lines[0].split(',');
 
         /**
          * Parse CSV lines into CheckInRecord objects

@@ -10,6 +10,10 @@ A React-based web application for auditing user check-in photos. This system all
 - Local and S3 image storage support with automatic fallback
 - CSV export of audit results
 - Auto-save functionality for audit progress
+- Floating header with sticky navigation
+- Bulk operations (toggle "Mark All Irrelevant" for entire user)
+- Enhanced accessibility with larger touch targets
+- User position tracking (e.g., "User 3 of 150")
 
 ## Technical Stack
 

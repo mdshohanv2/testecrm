@@ -5,6 +5,27 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [1.1.0] - 2024-05
+
+### Added
+- Floating header with sticky navigation
+- Toggle "Mark All Irrelevant" button for bulk operations
+- Improved user navigation (no users missed regardless of check-in dates)
+- User position indicator (e.g., "User 3 of 150")
+- Enhanced button styling with white backgrounds
+- Larger issue flagging buttons for better accessibility
+
+### Changed
+- Improved data sorting: users first, then chronologically within each user
+- Optimized user navigation to use unique user list instead of chronological order
+- Enhanced button accessibility with larger touch targets
+- Updated header styling with floating behavior
+
+### Fixed
+- User navigation issue where users without early check-ins were missed
+- Unused variable warning in CSV parsing
+- Button sizing for better user interaction
+
 ## [1.0.0] - 2024-05
 
 ### Added

@@ -122,25 +122,6 @@ const ImageReview: React.FC<ImageReviewProps> = ({
   };
 
   /**
-   * Attempts to load an image from local path, falls back to S3 if local fails
-   * @param {CheckInRecord} record - Check-in record containing image information
-   * @returns {Promise<string>} Promise resolving to the successful image URL
-   */
-  const getImageUrl = (record: CheckInRecord) => {
-    const localPath = `/images/${record.file_name}`;
-
-    return new Promise<string>((resolve, reject) => {
-      const img = new Image();
-      img.onload = () => resolve(localPath);
-      img.onerror = () => {
-        const s3Path = `https://ecrm3-web-uploads.s3.ap-southeast-1.amazonaws.com/Production/ecrm/Images/Selfie/user-${record.user_id}/${record.file_name}`;
-        resolve(s3Path);
-      };
-      img.src = localPath;
-    });
-  };
-
-  /**
    * Handles successful image load
    * @param {string} fileName - Name of the successfully loaded image
    */
