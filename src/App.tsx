@@ -23,6 +23,11 @@ import { Container, Box, Button } from '@mui/material';
 import ImageReview from './components/ImageReview';
 import { CheckInRecord } from './types';
 import DownloadIcon from '@mui/icons-material/Download';
+import Dialog from '@mui/material/Dialog';
+import DialogTitle from '@mui/material/DialogTitle';
+import DialogContent from '@mui/material/DialogContent';
+import DialogContentText from '@mui/material/DialogContentText';
+import DialogActions from '@mui/material/DialogActions';
 
 // Constants for localStorage keys
 const STORAGE_KEYS = {
@@ -83,6 +88,10 @@ function App() {
     // Initialize from localStorage if available
     return localStorage.getItem(STORAGE_KEYS.HAS_CHANGES) === 'true';
   });
+
+  // State for reset confirmation modals
+  const [openFirstWarning, setOpenFirstWarning] = useState(false);
+  const [openSecondWarning, setOpenSecondWarning] = useState(false);
 
   /**
    * Loads initial data from CSV and localStorage
@@ -300,6 +309,26 @@ function App() {
     };
   };
 
+  // Handler to open the first warning modal
+  const handleOpenFirstWarning = () => setOpenFirstWarning(true);
+  // Handler to close the first warning modal
+  const handleCloseFirstWarning = () => setOpenFirstWarning(false);
+  // Handler to proceed to the second warning modal
+  const handleProceedToSecondWarning = () => {
+    setOpenFirstWarning(false);
+    setOpenSecondWarning(true);
+  };
+  // Handler to close the second warning modal
+  const handleCloseSecondWarning = () => setOpenSecondWarning(false);
+  // Handler to actually clear local storage and reload
+  const handleClearLocalStorage = () => {
+    localStorage.removeItem('ecrm-current-user');
+    localStorage.removeItem('ecrm-records');
+    localStorage.removeItem('ecrm-has-changes');
+    setOpenSecondWarning(false);
+    window.location.reload();
+  };
+
   if (loading) {
     return <div>Loading...</div>;
   }
@@ -330,8 +359,43 @@ function App() {
               >
                 Export to CSV
               </Button>
+              <Button
+                variant="outlined"
+                color="secondary"
+                onClick={handleOpenFirstWarning}
+                size="large"
+                sx={{ ml: 2 }}
+              >
+                Reset App
+              </Button>
             </Box>
           )}
+          {/* First warning modal */}
+          <Dialog open={openFirstWarning} onClose={handleCloseFirstWarning}>
+            <DialogTitle>Reset Application?</DialogTitle>
+            <DialogContent>
+              <DialogContentText>
+                This will clear all locally saved progress and reload the app. Are you sure you want to continue?
+              </DialogContentText>
+            </DialogContent>
+            <DialogActions>
+              <Button onClick={handleCloseFirstWarning} color="primary">Cancel</Button>
+              <Button onClick={handleProceedToSecondWarning} color="secondary" autoFocus>Continue</Button>
+            </DialogActions>
+          </Dialog>
+          {/* Second warning modal */}
+          <Dialog open={openSecondWarning} onClose={handleCloseSecondWarning}>
+            <DialogTitle>Are You Absolutely Sure?</DialogTitle>
+            <DialogContent>
+              <DialogContentText>
+                This action cannot be undone. All unsaved changes will be lost. Do you want to proceed?
+              </DialogContentText>
+            </DialogContent>
+            <DialogActions>
+              <Button onClick={handleCloseSecondWarning} color="primary">Cancel</Button>
+              <Button onClick={handleClearLocalStorage} color="error" autoFocus>Yes, Reset</Button>
+            </DialogActions>
+          </Dialog>
         </Box>
       </Container>
     </ThemeProvider>
