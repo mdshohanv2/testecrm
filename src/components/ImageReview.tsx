@@ -176,7 +176,7 @@ const ImageReview: React.FC<ImageReviewProps> = ({
     const newIrrelevantState = !allIrrelevant;
 
     records.forEach(record => {
-      onUpdateIssues(record.file_name, {
+      onUpdateIssues(record.id, {
         ...record.issues,
         irrelevant: newIrrelevantState
       });
@@ -371,7 +371,7 @@ const ImageReview: React.FC<ImageReviewProps> = ({
                   <ButtonGroup variant="contained" size="medium">
                     <Button
                       color={record.issues?.irrelevant ? 'error' : 'primary'}
-                      onClick={() => onUpdateIssues(record.file_name, {
+                      onClick={() => onUpdateIssues(record.id, {
                         ...record.issues,
                         irrelevant: !record.issues?.irrelevant
                       })}
@@ -388,7 +388,7 @@ const ImageReview: React.FC<ImageReviewProps> = ({
                     </Button>
                     <Button
                       color={record.issues?.person_mismatch ? 'error' : 'primary'}
-                      onClick={() => onUpdateIssues(record.file_name, {
+                      onClick={() => onUpdateIssues(record.id, {
                         ...record.issues,
                         person_mismatch: !record.issues?.person_mismatch
                       })}
@@ -405,7 +405,7 @@ const ImageReview: React.FC<ImageReviewProps> = ({
                     </Button>
                     <Button
                       color={record.issues?.screen ? 'error' : 'primary'}
-                      onClick={() => onUpdateIssues(record.file_name, {
+                      onClick={() => onUpdateIssues(record.id, {
                         ...record.issues,
                         screen: !record.issues?.screen
                       })}

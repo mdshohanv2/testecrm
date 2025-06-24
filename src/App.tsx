@@ -183,16 +183,16 @@ function App() {
 
   /**
    * Updates the issues for a specific check-in record
-   * @param {string} fileName - The filename of the check-in photo to update
+   * @param {string} id - The ID of the check-in record to update
    * @param {Object} issues - Object containing the issue flags to update
    * @param {boolean} [issues.irrelevant] - Flag indicating if the image is irrelevant
    * @param {boolean} [issues.person_mismatch] - Flag indicating if there's a person mismatch
    * @param {boolean} [issues.screen] - Flag indicating if it's a screen capture
    */
-  const handleUpdateIssues = (fileName: string, issues: { irrelevant?: boolean; person_mismatch?: boolean; screen?: boolean }) => {
+  const handleUpdateIssues = (id: string, issues: { irrelevant?: boolean; person_mismatch?: boolean; screen?: boolean }) => {
     setRecords(prevRecords => {
       const newRecords = prevRecords.map(record => {
-        if (record.file_name === fileName) {
+        if (record.id === id) {
           return { ...record, issues };
         }
         return record;
@@ -210,9 +210,11 @@ function App() {
    */
   const handleDownloadCSV = () => {
     const headers = ['ID', 'User ID', 'Check-In Date', 'Check-In Photo', 'irrelevant', 'person_mismatch', 'screen'];
+    // Deduplicate by id
+    const uniqueRecords = Array.from(new Map(records.map(r => [r.id, r])).values());
     const csvContent = [
       headers.join(','),
-      ...records.map(record => [
+      ...uniqueRecords.map(record => [
         record.id,
         record.user_id,
         record.check_in_date,
