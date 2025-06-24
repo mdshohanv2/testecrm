@@ -131,4 +131,9 @@ Example `.env` file:
 ```env
 REACT_APP_S3_BUCKET=custom-bucket-name
 REACT_APP_ENABLE_DEBUG=true
-``` 
+```
+
+## Application State & Data Integrity
+- Updates to check-in records are performed using the unique 'id' field.
+- Deduplication by 'id' is performed before CSV export.
+- The Reset App feature allows clearing all local storage and reloading the app, with double confirmation for safety.

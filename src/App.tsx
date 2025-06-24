@@ -192,7 +192,7 @@ function App() {
 
   /**
    * Updates the issues for a specific check-in record
-   * @param {string} id - The ID of the check-in record to update
+   * @param {string} id - The unique ID of the check-in record to update
    * @param {Object} issues - Object containing the issue flags to update
    * @param {boolean} [issues.irrelevant] - Flag indicating if the image is irrelevant
    * @param {boolean} [issues.person_mismatch] - Flag indicating if there's a person mismatch
@@ -213,6 +213,7 @@ function App() {
 
   /**
    * Exports current data state to CSV
+   * Deduplicates records by unique 'id' before export
    * Preserves all changes and maintains current state
    *
    * @returns {void}

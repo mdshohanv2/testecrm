@@ -14,6 +14,9 @@ A React-based web application for auditing user check-in photos. This system all
 - Bulk operations (toggle "Mark All Irrelevant" for entire user)
 - Enhanced accessibility with larger touch targets
 - User position tracking (e.g., "User 3 of 150")
+- Updates to check-in records are handled by unique 'id' for accuracy and data integrity.
+- Before exporting to CSV, records are deduplicated by 'id' to prevent duplicate rows.
+- A 'Reset App' button with double confirmation modals allows users to clear all local storage and reload the app safely.
 
 ## Technical Stack
 

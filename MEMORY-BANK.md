@@ -365,3 +365,20 @@ ecrm-checkin-audit/
 **Last Updated**: May 2024
 **Maintained By**: Development Team
 **Version**: 1.1.0
+
+## Recent Changes (June 2024)
+
+### 1. Record Updates by Unique ID
+- All updates to check-in records (such as flagging issues) now use the unique `id` field instead of `file_name`.
+- This ensures only the intended record is updated, preventing accidental updates to multiple records with the same file name.
+
+### 2. Deduplication Before CSV Export
+- Before exporting records to CSV, the app deduplicates records by `id`.
+- This guarantees that only one entry per unique record is exported, eliminating duplicate rows in the output file.
+
+### 3. Reset App Feature with Double Confirmation
+- A "Reset App" button has been added next to the Export to CSV button.
+- When clicked, it shows two modal warnings for confirmation:
+  1. The first modal asks if the user wants to clear all locally saved progress and reload the app.
+  2. The second modal asks for final confirmation, warning that this action cannot be undone and all unsaved changes will be lost.
+- On final confirmation, all relevant localStorage keys are cleared and the app reloads to reset state.
