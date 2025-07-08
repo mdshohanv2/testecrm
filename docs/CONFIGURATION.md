@@ -108,6 +108,10 @@ Toggle various application features.
 | `USE_IMAGE_COMPRESSION` | boolean | Enable image compression | false |
 | `ENABLE_BATCH_PROCESSING` | boolean | Enable batch processing features | false |
 
+## Data Storage
+
+Audit records are now stored in IndexedDB (using the idb library), not localStorage. This allows for much larger datasets and avoids browser quota errors. Only small items like the current user id are kept in localStorage.
+
 ## Environment Variables
 
 The following environment variables can be set to override default configurations:

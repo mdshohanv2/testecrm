@@ -2,6 +2,9 @@
 
 ## Recent Architectural Changes (May 2025)
 
+### IndexedDB Migration
+- Audit records are now stored in IndexedDB (using idb), not localStorage, allowing for much larger datasets and avoiding browser quota errors. Only small items like current user id are kept in localStorage.
+
 ### Image Prefetching & Caching
 - Images for the current user are loaded and cached first, followed by the next user, then the previous user.
 - All loaded images are cached in memory (browser session) and are not re-downloaded until the app is reset.
@@ -11,7 +14,8 @@
 ### LocalStorage Quota Limitation
 - When handling very large datasets (e.g., 1800+ users), storing all records in localStorage can exceed the browser's quota (typically 5MB).
 - This results in a `QuotaExceededError` when attempting to save too much data.
-- Future improvements may include switching to IndexedDB for large data, or storing only deltas/changes in localStorage to avoid this issue.
+- **Resolved:** Audit records are now stored in IndexedDB (using idb), which supports much larger datasets. Only small items like current user id are kept in localStorage.
+- Future improvements may include storing only deltas/changes in IndexedDB for even greater efficiency.
 
 ## Project Overview
 

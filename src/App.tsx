@@ -29,6 +29,7 @@ import DialogTitle from '@mui/material/DialogTitle';
 import DialogContent from '@mui/material/DialogContent';
 import DialogContentText from '@mui/material/DialogContentText';
 import DialogActions from '@mui/material/DialogActions';
+import { getAllRecords, bulkSaveRecords, updateRecord, clearAllRecords } from './utils/indexedDb';
 
 // Constants for localStorage keys
 const STORAGE_KEYS = {
@@ -102,37 +103,29 @@ function App() {
    */
   useEffect(() => {
     /**
-     * Asynchronously loads and processes CSV data
+     * Asynchronously loads and processes CSV data or IndexedDB data
      * @async
      * @throws {Error} If CSV loading or parsing fails
      */
     const loadData = async () => {
       try {
-        // Try to load from localStorage first
-        const savedRecords = localStorage.getItem(STORAGE_KEYS.RECORDS);
-        if (savedRecords) {
-          const parsedRecords = JSON.parse(savedRecords) as CheckInRecord[];
-          setRecords(parsedRecords);
+        // Try to load from IndexedDB first
+        const dbRecords = await getAllRecords();
+        if (dbRecords && dbRecords.length > 0) {
+          setRecords(dbRecords);
           // If we have a saved currentUserId but it's not valid, reset it
-          if (currentUserId && !parsedRecords.some((r: CheckInRecord) => r.user_id === currentUserId)) {
-            setCurrentUserId(parsedRecords[0].user_id);
-          } else if (!currentUserId && parsedRecords.length > 0) {
-            // If no currentUserId is set, set it to the first user
-            setCurrentUserId(parsedRecords[0].user_id);
+          if (currentUserId && !dbRecords.some((r: CheckInRecord) => r.user_id === currentUserId)) {
+            setCurrentUserId(dbRecords[0].user_id);
+          } else if (!currentUserId && dbRecords.length > 0) {
+            setCurrentUserId(dbRecords[0].user_id);
           }
           setLoading(false);
           return;
         }
-
+        // Fallback: load from CSV
         const response = await fetch('/updated_input.csv');
         const text = await response.text();
-
         const lines = text.split('\n');
-
-        /**
-         * Parse CSV lines into CheckInRecord objects
-         * @type {CheckInRecord[]}
-         */
         const parsedRecords: CheckInRecord[] = lines
           .slice(1)
           .filter(line => line.trim())
@@ -146,34 +139,28 @@ function App() {
               issues: {}
             };
           });
-
         // Sort records by user ID first, then chronologically within each user
         const sortedRecords = parsedRecords.sort((a, b) => {
-          // First, compare user IDs numerically
           const userComparison = parseInt(a.user_id) - parseInt(b.user_id);
           if (userComparison !== 0) {
             return userComparison;
           }
-          // If same user, sort by date chronologically
           return new Date(a.check_in_date).getTime() - new Date(b.check_in_date).getTime();
         });
-
         setRecords(sortedRecords);
-        // Set initial user ID to first record's user if not already set
         if (!currentUserId && sortedRecords.length > 0) {
           setCurrentUserId(sortedRecords[0].user_id);
         }
-
-        // Save to localStorage
-        localStorage.setItem(STORAGE_KEYS.RECORDS, JSON.stringify(sortedRecords));
+        // Save to IndexedDB
+        await bulkSaveRecords(sortedRecords);
       } catch (error) {
-        console.error('Error loading CSV:', error);
+        console.error('Error loading data:', error);
       } finally {
         setLoading(false);
       }
     };
-
     loadData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [currentUserId]);
 
   // Effect to persist currentUserId to localStorage
@@ -183,10 +170,10 @@ function App() {
     }
   }, [currentUserId]);
 
-  // Effect to persist records and changes state to localStorage
+  // Effect to persist records and changes state to IndexedDB
   useEffect(() => {
     if (records.length > 0) {
-      localStorage.setItem(STORAGE_KEYS.RECORDS, JSON.stringify(records));
+      bulkSaveRecords(records);
       localStorage.setItem(STORAGE_KEYS.HAS_CHANGES, hasChanges.toString());
     }
   }, [records, hasChanges]);
@@ -203,7 +190,10 @@ function App() {
     setRecords(prevRecords => {
       const newRecords = prevRecords.map(record => {
         if (record.id === id) {
-          return { ...record, issues };
+          const updated = { ...record, issues };
+          // Update in IndexedDB
+          updateRecord(updated);
+          return updated;
         }
         return record;
       });
@@ -334,11 +324,12 @@ function App() {
   // Handler to close the second warning modal
   const handleCloseSecondWarning = () => setOpenSecondWarning(false);
   // Handler to actually clear local storage and reload
-  const handleClearLocalStorage = () => {
+  const handleClearLocalStorage = async () => {
     localStorage.removeItem('ecrm-current-user');
     localStorage.removeItem('ecrm-records');
     localStorage.removeItem('ecrm-has-changes');
     clearImageCache();
+    await clearAllRecords();
     setOpenSecondWarning(false);
     window.location.reload();
   };

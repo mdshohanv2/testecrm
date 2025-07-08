@@ -7,6 +7,7 @@ A React-based web application for auditing user check-in photos. This system all
 - Responsive grid layout for photo review
 - Issue flagging (irrelevant content, person mismatch, screen captures)
 - User-by-user navigation with state persistence
+- Audit records are now stored in IndexedDB (using idb), not localStorage, allowing for much larger datasets and avoiding browser quota errors. Only small items like current user id are kept in localStorage.
 - Local and S3 image storage support with automatic fallback
 - CSV export of audit results
 - Auto-save functionality for audit progress
