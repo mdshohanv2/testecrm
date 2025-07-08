@@ -137,3 +137,7 @@ REACT_APP_ENABLE_DEBUG=true
 - Updates to check-in records are performed using the unique 'id' field.
 - Deduplication by 'id' is performed before CSV export.
 - The Reset App feature allows clearing all local storage and reloading the app, with double confirmation for safety.
+
+## Image Prefetching & Caching
+
+Images for the current user are loaded and cached first, followed by the next user, then the previous user. All loaded images are cached in memory for the session and are not re-downloaded until the app is reset. The cache is cleared when the Reset App button is used.

@@ -16,7 +16,9 @@ A React-based web application for auditing user check-in photos. This system all
 - User position tracking (e.g., "User 3 of 150")
 - Updates to check-in records are handled by unique 'id' for accuracy and data integrity.
 - Before exporting to CSV, records are deduplicated by 'id' to prevent duplicate rows.
-- A 'Reset App' button with double confirmation modals allows users to clear all local storage and reload the app safely.
+- A 'Reset App' button with double confirmation modals allows users to clear all local storage and reloading the app safely.
+- Image prefetching and caching: images for the current user are loaded first, then next user, then previous user; all loaded images are cached in memory for the session and are not re-downloaded until the app is reset.
+- Image cache is cleared when the Reset App button is used.
 
 ## Technical Stack
 

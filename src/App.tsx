@@ -11,6 +11,7 @@
  * - Error boundary implementation
  * - Bulk operations support
  * - Navigation state tracking
+ * - Image prefetching and caching: images for the current user are loaded and cached first, then next user, then previous user. All loaded images are cached in memory for the session and are not re-downloaded until the app is reset. The cache is cleared when the Reset App button is used.
  *
  * @component
  * @returns {JSX.Element} App component
@@ -20,7 +21,7 @@ import React, { useState, useEffect } from 'react';
 import { ThemeProvider, createTheme } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
 import { Container, Box, Button } from '@mui/material';
-import ImageReview from './components/ImageReview';
+import ImageReview, { clearImageCache } from './components/ImageReview';
 import { CheckInRecord } from './types';
 import DownloadIcon from '@mui/icons-material/Download';
 import Dialog from '@mui/material/Dialog';
@@ -310,6 +311,17 @@ function App() {
     };
   };
 
+  // Helper to get records for a given userId
+  const getRecordsForUser = (userId: string) => records.filter(r => r.user_id === userId);
+
+  // Get unique user list and current index
+  const uniqueUsers = getUniqueUsers();
+  const currentIndex = uniqueUsers.indexOf(currentUserId);
+  const nextUserId = currentIndex < uniqueUsers.length - 1 ? uniqueUsers[currentIndex + 1] : null;
+  const previousUserId = currentIndex > 0 ? uniqueUsers[currentIndex - 1] : null;
+  const nextUserRecords = nextUserId ? getRecordsForUser(nextUserId) : [];
+  const previousUserRecords = previousUserId ? getRecordsForUser(previousUserId) : [];
+
   // Handler to open the first warning modal
   const handleOpenFirstWarning = () => setOpenFirstWarning(true);
   // Handler to close the first warning modal
@@ -326,6 +338,7 @@ function App() {
     localStorage.removeItem('ecrm-current-user');
     localStorage.removeItem('ecrm-records');
     localStorage.removeItem('ecrm-has-changes');
+    clearImageCache();
     setOpenSecondWarning(false);
     window.location.reload();
   };
@@ -348,6 +361,8 @@ function App() {
             onNextUser={handleNextUser}
             onPreviousUser={handlePreviousUser}
             navigationState={navigationState}
+            nextUserRecords={nextUserRecords}
+            previousUserRecords={previousUserRecords}
           />
           {hasChanges && (
             <Box sx={{ mt: 3, display: 'flex', justifyContent: 'center' }}>

@@ -8,6 +8,7 @@
  * - Issue flagging (irrelevant, person mismatch, screen)
  * - Loading states and error handling
  * - User navigation
+ * - Image prefetching and caching: images for the current user are loaded and cached first, then next user, then previous user. All loaded images are cached in memory for the session and are not re-downloaded until the app is reset. The cache is cleared when the Reset App button is used.
  *
  * @component
  * @example
@@ -18,6 +19,8 @@
  *   onUpdateIssues={(fileName, issues) => handleIssues(fileName, issues)}
  *   onNextUser={() => handleNextUser()}
  *   onPreviousUser={() => handlePreviousUser()}
+ *   nextUserRecords={nextUserRecords}
+ *   previousUserRecords={previousUserRecords}
  * />
  * ```
  */
@@ -58,6 +61,21 @@ interface ImageReviewProps {
     currentIndex: number;
     totalUsers: number;
   };
+  /** Records for the next user (for prefetching) */
+  nextUserRecords: CheckInRecord[];
+  /** Records for the previous user (for prefetching) */
+  previousUserRecords: CheckInRecord[];
+}
+
+// Module-level image cache (persists across component unmounts)
+const imageCache = new Map<string, HTMLImageElement>();
+
+/**
+ * Clears the image cache. Call this on app reset.
+ * All loaded images are removed from the in-memory cache, so they will be re-downloaded on next access.
+ */
+export function clearImageCache() {
+  imageCache.clear();
 }
 
 /**
@@ -72,6 +90,8 @@ const ImageReview: React.FC<ImageReviewProps> = ({
   onNextUser,
   onPreviousUser,
   navigationState,
+  nextUserRecords,
+  previousUserRecords,
 }) => {
   // Local state management
   const [selectedImage, setSelectedImage] = useState<string | null>(null);
@@ -188,6 +208,33 @@ const ImageReview: React.FC<ImageReviewProps> = ({
 
   // Check if all images for current user are marked as irrelevant
   const allImagesIrrelevant = records.length > 0 && records.every(record => record.issues?.irrelevant);
+
+  // Prefetch images for current, next, and previous user in order
+  React.useEffect(() => {
+    const prefetchImages = (userRecords: CheckInRecord[]) => {
+      userRecords.forEach(record => {
+        const src = getImageSource(record.file_name);
+        if (!imageCache.has(src)) {
+          const img = new window.Image();
+          img.src = src;
+          imageCache.set(src, img);
+        }
+        // Prefetch S3 fallback as well if not a URL
+        if (!isUrl(record.file_name)) {
+          const s3Url = `${S3_CONFIG.BASE_URL}/${S3_CONFIG.IMAGE_PATH}/user-${record.user_id}/${record.file_name}`;
+          if (!imageCache.has(s3Url)) {
+            const s3Img = new window.Image();
+            s3Img.src = s3Url;
+            imageCache.set(s3Url, s3Img);
+          }
+        }
+      });
+    };
+    // Order: current, next, previous
+    prefetchImages(records);
+    prefetchImages(nextUserRecords);
+    prefetchImages(previousUserRecords);
+  }, [records, nextUserRecords, previousUserRecords]);
 
   return (
     <Box>

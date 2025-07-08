@@ -1,5 +1,18 @@
 # Memory Bank - eCRM Check-in Audit System
 
+## Recent Architectural Changes (May 2025)
+
+### Image Prefetching & Caching
+- Images for the current user are loaded and cached first, followed by the next user, then the previous user.
+- All loaded images are cached in memory (browser session) and are not re-downloaded until the app is reset.
+- The image cache is cleared when the Reset App button is used, ensuring a fresh start for the next session.
+- This improves navigation speed and user experience, especially for large datasets.
+
+### LocalStorage Quota Limitation
+- When handling very large datasets (e.g., 1800+ users), storing all records in localStorage can exceed the browser's quota (typically 5MB).
+- This results in a `QuotaExceededError` when attempting to save too much data.
+- Future improvements may include switching to IndexedDB for large data, or storing only deltas/changes in localStorage to avoid this issue.
+
 ## Project Overview
 
 The eCRM Check-in Audit System is a React TypeScript application designed for auditing user check-in photos. It allows auditors to review check-in photos, flag issues, and export audit results with a focus on user experience and efficiency.
@@ -140,6 +153,7 @@ The eCRM Check-in Audit System is a React TypeScript application designed for au
 - **Spinner**: Shows during image loading
 - **Error Handling**: Graceful fallback to S3 (for local files only)
 - **Caching**: S3 URLs cached to prevent repeated requests
+- **Image Prefetching & Caching**: Images for the current user are loaded and cached first, followed by next user, then previous user. All loaded images are cached in memory for the session and are not re-downloaded until the app is reset. The cache is cleared when the Reset App button is used.
 
 ### 5. Component Architecture
 
@@ -213,10 +227,7 @@ interface NavigationState {
 ### 8. Performance Optimizations
 
 #### **Image Loading**
-- **Lazy Loading**: Images load as needed
-- **Caching**: S3 URLs cached to prevent repeated requests
-- **Error Recovery**: Automatic fallback mechanisms
-- **URL Support**: Direct loading from external URLs
+- **Prefetching Order**: Images for the current user are loaded and cached first, then next user, then previous user. All loaded images are cached in memory for the session and are not re-downloaded until the app is reset. The cache is cleared when the Reset App button is used.
 
 #### **Data Processing**
 - **Optimized Sorting**: User-first approach reduces complexity
