@@ -8,7 +8,7 @@
  * - User selection and persistence with improved navigation
  * - CSV data management with user-first sorting
  * - Enhanced CSV file upload with smart continuation and conflict resolution
- * - LocalStorage state persistence
+ * - IndexedDB state persistence
  * - Error boundary implementation
  * - Bulk operations support
  * - Navigation state tracking
@@ -23,7 +23,7 @@ import { ThemeProvider, createTheme } from '@mui/material/styles';
 import CssBaseline from '@mui/material/CssBaseline';
 import { Container, Box, Button, Paper, Typography, Alert, LinearProgress, Chip } from '@mui/material';
 import ImageReview, { clearImageCache } from './components/ImageReview';
-import { CheckInRecord } from './types';
+import { CheckInRecord, User } from './types';
 import { indexedDBManager, SETTINGS_KEYS } from './utils/indexedDB';
 import DownloadIcon from '@mui/icons-material/Download';
 import UploadFileIcon from '@mui/icons-material/UploadFile';
@@ -136,6 +136,11 @@ function App() {
   const [isDragOver, setIsDragOver] = useState(false);
 
   /**
+   * Users list for optimized navigation
+   */
+  const [users, setUsers] = useState<User[]>([]);
+
+  /**
    * Parses CSV text into CheckInRecord objects
    * @param {string} csvText - Raw CSV text content
    * @returns {CheckInRecord[]} Parsed and sorted records
@@ -143,12 +148,12 @@ function App() {
   const parseCSVData = useCallback((csvText: string): CheckInRecord[] => {
     const lines = csvText.split('\n');
 
-    const parsedRecords: CheckInRecord[] = lines
+        const parsedRecords: CheckInRecord[] = lines
       .slice(1) // Skip header
       .filter(line => line.trim()) // Remove empty lines
-      .map(line => {
+          .map(line => {
         const values = line.split(',').map(val => val.trim());
-        return {
+            return {
           id: values[0] || '',
           user_id: values[1] || '',
           check_in_date: values[2] || '',
@@ -162,14 +167,14 @@ function App() {
       })
       .filter(record => record.id && record.user_id); // Filter out invalid records
 
-    // Sort records by user ID first, then chronologically within each user
+        // Sort records by user ID first, then chronologically within each user
     return parsedRecords.sort((a, b) => {
-      const userComparison = parseInt(a.user_id) - parseInt(b.user_id);
-      if (userComparison !== 0) {
-        return userComparison;
-      }
-      return new Date(a.check_in_date).getTime() - new Date(b.check_in_date).getTime();
-    });
+          const userComparison = parseInt(a.user_id) - parseInt(b.user_id);
+          if (userComparison !== 0) {
+            return userComparison;
+          }
+          return new Date(a.check_in_date).getTime() - new Date(b.check_in_date).getTime();
+        });
   }, []);
 
   /**
@@ -249,6 +254,9 @@ function App() {
       await indexedDBManager.saveSetting(SETTINGS_KEYS.CURRENT_USER, parsedRecords[0].user_id);
       await indexedDBManager.saveSetting(SETTINGS_KEYS.HAS_CHANGES, false);
       await indexedDBManager.saveCSVMetadata(newMetadata);
+
+      // Generate users table for optimized navigation
+      await indexedDBManager.generateUsersFromRecords();
 
       // Clear image cache for fresh start
       clearImageCache();
@@ -393,6 +401,7 @@ function App() {
       try {
         // Check for existing data in IndexedDB
         const savedRecords = await indexedDBManager.getAllRecords();
+        const savedUsers = await indexedDBManager.getAllUsers();
         const savedMetadata = await indexedDBManager.getCSVMetadata();
         const savedCurrentUser = await indexedDBManager.getSetting<string>(SETTINGS_KEYS.CURRENT_USER);
         const savedHasChanges = await indexedDBManager.getSetting<boolean>(SETTINGS_KEYS.HAS_CHANGES);
@@ -401,6 +410,16 @@ function App() {
           setRecords(savedRecords);
           setCsvMetadata(savedMetadata);
           setHasChanges(savedHasChanges || false);
+
+          // Check if users table exists, generate if missing
+          if (savedUsers.length === 0) {
+            console.log('Users table missing, generating from records...');
+            await indexedDBManager.generateUsersFromRecords();
+            const generatedUsers = await indexedDBManager.getAllUsers();
+            setUsers(generatedUsers);
+          } else {
+            setUsers(savedUsers);
+          }
 
           // Validate currentUserId
           if (savedCurrentUser && !savedRecords.some((r: CheckInRecord) => r.user_id === savedCurrentUser)) {
@@ -437,9 +456,14 @@ function App() {
                 setCurrentUserId(parsedRecords[0].user_id);
               }
 
-              // Save to IndexedDB
+                                  // Save to IndexedDB
               await indexedDBManager.saveAllRecords(parsedRecords);
               await indexedDBManager.saveCSVMetadata(metadata);
+
+              // Generate users table for optimized navigation
+              await indexedDBManager.generateUsersFromRecords();
+              const newUsers = await indexedDBManager.getAllUsers();
+              setUsers(newUsers);
             }
           }
         } catch (error) {
@@ -453,7 +477,8 @@ function App() {
     };
 
     loadData();
-  }, [currentUserId, parseCSVData, createCSVMetadata]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [parseCSVData, createCSVMetadata]);
 
   // Effect to persist currentUserId to IndexedDB
   useEffect(() => {
@@ -490,6 +515,14 @@ function App() {
         return record;
       });
       setHasChanges(true);
+
+      // Update users table to keep metadata in sync
+      setTimeout(async () => {
+        await indexedDBManager.generateUsersFromRecords();
+        const updatedUsers = await indexedDBManager.getAllUsers();
+        setUsers(updatedUsers);
+      }, 100);
+
       return newRecords;
     });
   };
@@ -497,40 +530,35 @@ function App() {
 
 
   /**
-   * Gets all unique user IDs from the records
-   * Records are already sorted by user ID, so we can optimize this
-   * @returns {string[]} Array of unique user IDs
+   * Gets all users - optimized with users table
+   * @returns {string[]} Array of user IDs in order
    */
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
   const getUniqueUsers = (): string[] => {
-    const uniqueUsers: string[] = [];
-    let lastUserId = '';
-
-    for (const record of records) {
-      if (record.user_id !== lastUserId) {
-        uniqueUsers.push(record.user_id);
-        lastUserId = record.user_id;
-      }
-    }
-
-    return uniqueUsers;
+    return users.map(user => user.user_id);
   };
-
-  // Future optimization: Direct IndexedDB queries for user records
-  // Currently using in-memory filtering for consistency with existing UI patterns
 
   /**
    * Gets navigation information for the current user
    * @returns {Object} Navigation state information
    */
   const getNavigationState = () => {
-    const uniqueUsers = getUniqueUsers();
-    const currentIndex = uniqueUsers.indexOf(currentUserId);
+    const currentUser = users.find(user => user.user_id === currentUserId);
+
+    if (!currentUser) {
+      return {
+        hasNext: false,
+        hasPrevious: false,
+        currentIndex: 0,
+        totalUsers: users.length
+      };
+    }
 
     return {
-      hasNext: currentIndex < uniqueUsers.length - 1,
-      hasPrevious: currentIndex > 0,
-      currentIndex: currentIndex + 1,
-      totalUsers: uniqueUsers.length
+      hasNext: currentUser.position < users.length,
+      hasPrevious: currentUser.position > 1,
+      currentIndex: currentUser.position,
+      totalUsers: users.length
     };
   };
 
@@ -539,13 +567,14 @@ function App() {
    * Auto-scrolls to top for better UX
    */
   const handleNextUser = () => {
-    const uniqueUsers = getUniqueUsers();
-    const currentIndex = uniqueUsers.indexOf(currentUserId);
-
-    if (currentIndex < uniqueUsers.length - 1) {
-      setCurrentUserId(uniqueUsers[currentIndex + 1]);
-      // Auto-scroll to top when navigating to next user
+    const currentUser = users.find(user => user.user_id === currentUserId);
+    if (currentUser && currentUser.position < users.length) {
+      const nextUser = users.find(user => user.position === currentUser.position + 1);
+      if (nextUser) {
+        setCurrentUserId(nextUser.user_id);
+        // Auto-scroll to top when navigating to next user
       window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
     }
   };
 
@@ -554,21 +583,24 @@ function App() {
    * Auto-scrolls to top for better UX
    */
   const handlePreviousUser = () => {
-    const uniqueUsers = getUniqueUsers();
-    const currentIndex = uniqueUsers.indexOf(currentUserId);
-
-    if (currentIndex > 0) {
-      setCurrentUserId(uniqueUsers[currentIndex - 1]);
-      // Auto-scroll to top when navigating to previous user
+    const currentUser = users.find(user => user.user_id === currentUserId);
+    if (currentUser && currentUser.position > 1) {
+      const previousUser = users.find(user => user.position === currentUser.position - 1);
+      if (previousUser) {
+        setCurrentUserId(previousUser.user_id);
+        // Auto-scroll to top when navigating to previous user
       window.scrollTo({ top: 0, behavior: 'smooth' });
+      }
     }
   };
 
   // Get records for prefetching
-  const uniqueUsers = getUniqueUsers();
-  const currentIndex = uniqueUsers.indexOf(currentUserId);
-  const nextUserId = currentIndex < uniqueUsers.length - 1 ? uniqueUsers[currentIndex + 1] : null;
-  const previousUserId = currentIndex > 0 ? uniqueUsers[currentIndex - 1] : null;
+  const currentUser = users.find(user => user.user_id === currentUserId);
+  const nextUser = currentUser ? users.find(user => user.position === currentUser.position + 1) : null;
+  const previousUser = currentUser ? users.find(user => user.position === currentUser.position - 1) : null;
+
+  const nextUserId = nextUser?.user_id || null;
+  const previousUserId = previousUser?.user_id || null;
 
   const nextUserRecords = nextUserId ? records.filter(r => r.user_id === nextUserId) : [];
   const previousUserRecords = previousUserId ? records.filter(r => r.user_id === previousUserId) : [];
@@ -752,10 +784,11 @@ function App() {
                   onClick={async () => {
                     // Clear existing session state to force fresh upload
                     setShowMainInterface(false);
-                    setRecords([]);
-                    setCsvMetadata(null);
-                    setCurrentUserId('');
-                    setHasChanges(false);
+                        setRecords([]);
+    setUsers([]);
+    setCsvMetadata(null);
+    setCurrentUserId('');
+    setHasChanges(false);
                     // Clear IndexedDB to prevent auto-reload
                     await indexedDBManager.clearAll();
                   }}

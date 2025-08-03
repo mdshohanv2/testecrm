@@ -130,3 +130,45 @@ export interface CSVMetadata {
   /** Content hash for file comparison */
   contentHash: string;
 }
+
+/**
+ * User entity for optimized navigation and metadata tracking
+ */
+export interface User {
+  /** Unique user identifier (primary key) */
+  user_id: string;
+
+  /** Display position in the user list (1-based index) */
+  position: number;
+
+  /** Total number of check-in records for this user */
+  recordCount: number;
+
+  /** First check-in date for this user */
+  firstCheckInDate: string;
+
+  /** Last check-in date for this user */
+  lastCheckInDate: string;
+
+  /** User-level audit status */
+  auditStatus: 'not_started' | 'in_progress' | 'completed' | 'flagged';
+
+  /** Number of records flagged with issues */
+  flaggedRecordsCount: number;
+
+  /** Breakdown of flagged records by issue type */
+  issueBreakdown: {
+    irrelevant: number;
+    person_mismatch: number;
+    screen: number;
+  };
+
+  /** Timestamp when user was last reviewed */
+  lastReviewedAt?: number;
+
+  /** Whether all records for this user have been reviewed */
+  isCompleted: boolean;
+
+  /** User-level notes or comments */
+  notes?: string;
+}

@@ -13,7 +13,7 @@ The eCRM Check-in Audit System is a production-ready React TypeScript applicatio
 ## ✨ Key Highlights
 
 - **Scalable Performance**: Successfully handles 1800+ users with optimized navigation
-- **Zero Data Loss**: Persistent localStorage with automatic change tracking
+- **Zero Data Loss**: Persistent IndexedDB with automatic change tracking
 - **Professional UI**: Material-UI design system with enhanced accessibility
 - **Flexible Image Sources**: Support for local files, URLs, and S3 fallback
 - **Bulk Operations**: Efficient auditing with one-click bulk toggles

@@ -100,6 +100,15 @@ const ImageReview: React.FC<ImageReviewProps> = ({
   const [failedImages, setFailedImages] = useState<{ [key: string]: boolean }>({});
   const [imageUrls, setImageUrls] = useState<{ [key: string]: string }>({});
 
+  // Initialize loading states for new records
+  useEffect(() => {
+    records.forEach(record => {
+      if (loadingImages[record.file_name] === undefined) {
+        setLoadingImages(prev => ({ ...prev, [record.file_name]: false }));
+      }
+    });
+  }, [records, loadingImages]);
+
   /**
    * Handles clicking on an image to show preview modal
    * @param {string} imagePath - Path to the image to preview
@@ -107,7 +116,7 @@ const ImageReview: React.FC<ImageReviewProps> = ({
    */
   const handleImageClick = (imagePath: string, record: CheckInRecord) => {
     setSelectedRecord(record);
-    if (failedImages[imagePath]) {
+    if (failedImages[record.file_name]) {
       // If the image failed to load locally, use S3 URL
       const s3Url = `${S3_CONFIG.BASE_URL}/${S3_CONFIG.IMAGE_PATH}/user-${record.user_id}/${record.file_name}`;
       setSelectedImage(s3Url);
@@ -141,7 +150,7 @@ const ImageReview: React.FC<ImageReviewProps> = ({
     });
   };
 
-  /**
+    /**
    * Handles successful image load
    * @param {string} fileName - Name of the successfully loaded image
    */
@@ -323,7 +332,7 @@ const ImageReview: React.FC<ImageReviewProps> = ({
         {/* Grid of images */}
         <Grid container spacing={2}>
           {records.map((record) => (
-            <Grid item xs={12} sm={6} md={4} lg={3} key={record.file_name}>
+            <Grid item xs={12} sm={6} md={4} lg={3} key={record.id}>
               <Paper
                 sx={{
                   p: 1,
@@ -351,7 +360,7 @@ const ImageReview: React.FC<ImageReviewProps> = ({
                       <CircularProgress />
                     </Box>
                   )}
-                  {/* Error state */}
+                                    {/* Error state */}
                   {failedImages[record.file_name] ? (
                     <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1 }}>
                       <BrokenImageIcon sx={{ fontSize: 60, color: 'text.secondary' }} />
@@ -371,6 +380,7 @@ const ImageReview: React.FC<ImageReviewProps> = ({
                           cursor: 'pointer',
                         }}
 
+                        onLoadStart={() => setLoadingImages(prev => ({ ...prev, [record.file_name]: true }))}
                         onLoad={() => handleImageLoad(record.file_name)}
                         onError={async () => {
                           setLoadingImages(prev => ({ ...prev, [record.file_name]: true }));
@@ -512,7 +522,7 @@ const ImageReview: React.FC<ImageReviewProps> = ({
             maxHeight: '90vh',
           }}
         >
-          <img
+                    <img
             src={selectedImage || ''}
             alt="Preview"
             style={{

@@ -36,11 +36,11 @@ The eCRM Check-in Audit System is a React TypeScript application designed for au
 - **Technology**: React TypeScript application
 - **Deployment**: Web-based, browser-compatible
 - **Data Sources**: CSV files for input/output
-- **Storage**: Browser localStorage for session persistence
+- **Storage**: Browser IndexedDB for session persistence
 - **Image Sources**: Local files and external URLs
 
 ## Current Status
-- **Version**: 1.1.2
+- **Version**: 1.2.0
 - **Status**: Production Ready
 - **Last Updated**: December 2024
 - **Team**: Development Team

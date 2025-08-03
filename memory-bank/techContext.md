@@ -13,7 +13,7 @@
 - **Responsive Design**: Mobile-first approach with breakpoints
 
 ### Data Management
-- **Browser LocalStorage**: Client-side persistence for audit data
+- **Browser IndexedDB**: Client-side persistence for audit data
 - **CSV Processing**: Papa Parse library for CSV file handling
 - **File Upload**: Native File API for drag-and-drop and file picker functionality
 - **State Management**: React hooks (useState, useEffect) for component state

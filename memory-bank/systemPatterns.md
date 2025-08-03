@@ -14,9 +14,9 @@ Export System ← Audit Results ← Issue Flagging
 ### Key Architectural Decisions
 
 #### 1. Client-Side Data Management
-- **Pattern**: Single-page application with localStorage persistence
+- **Pattern**: Single-page application with IndexedDB persistence
 - **Rationale**: No server dependency, immediate responsiveness, offline capability
-- **Implementation**: React state backed by localStorage
+- **Implementation**: React state backed by IndexedDB
 
 #### 2. User-First Data Sorting
 - **Pattern**: Group by user ID, then chronological within user
@@ -196,15 +196,44 @@ const getUniqueUsers = (): string[] => {
 
 ## Error Handling Patterns
 
-### 1. Image Loading Errors
+### 1. Image Loading Errors (Streamlined & Production-Ready)
 ```typescript
+// Simple boolean error state
+const [failedImages, setFailedImages] = useState<{ [key: string]: boolean }>({});
+
+// Clean error handling
 const handleImageError = (fileName: string) => {
-  if (!isUrl(fileName)) {
-    // Try S3 fallback for local files
-    setImageSrc(getS3Url(fileName));
-  }
-  // For URLs, show error state
+  setLoadingImages(prev => ({ ...prev, [fileName]: false }));
+  setFailedImages(prev => ({ ...prev, [fileName]: true }));
 };
+
+// Clean S3 fallback without complex validation
+onError={async () => {
+  if (!isUrl(record.file_name)) {
+    // Simple S3 fallback for local files
+    const s3Url = `${S3_CONFIG.BASE_URL}/${S3_CONFIG.IMAGE_PATH}/user-${record.user_id}/${record.file_name}`;
+    const img = new Image();
+    img.onload = () => {
+      // Switch to S3 URL if successful
+      imgElement.src = s3Url;
+      handleImageLoad(record.file_name);
+    };
+    img.onerror = () => handleImageError(record.file_name);
+    img.src = s3Url;
+  } else {
+    handleImageError(record.file_name);
+  }
+}}
+
+// Clean error UI
+{failedImages[record.file_name] ? (
+  <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1 }}>
+    <BrokenImageIcon sx={{ fontSize: 60, color: 'text.secondary' }} />
+    <Typography color="text.secondary">Image not found</Typography>
+  </Box>
+) : (
+  // Normal image display
+)}
 ```
 
 ### 2. Data Persistence Errors

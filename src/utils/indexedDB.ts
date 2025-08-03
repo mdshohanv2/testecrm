@@ -6,18 +6,20 @@
  *
  * Data Structure:
  * - records: CheckInRecord[] - All audit records
+ * - users: User[] - User metadata and navigation optimization
  * - csvMetadata: CSVMetadata - File metadata and tracking
  * - settings: App settings and current state
  */
 
-import { CheckInRecord, CSVMetadata } from '../types';
+import { CheckInRecord, CSVMetadata, User } from '../types';
 
 const DB_NAME = 'eCRM_CheckIn_Audit';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
 
 // Object store names
 const STORES = {
   RECORDS: 'records',
+  USERS: 'users',
   CSV_METADATA: 'csvMetadata',
   SETTINGS: 'settings'
 } as const;
@@ -68,6 +70,14 @@ class IndexedDBManager {
           const recordsStore = db.createObjectStore(STORES.RECORDS, { keyPath: 'id' });
           recordsStore.createIndex('user_id', 'user_id', { unique: false });
           recordsStore.createIndex('check_in_date', 'check_in_date', { unique: false });
+        }
+
+        // Create users store - optimized navigation and metadata
+        if (!db.objectStoreNames.contains(STORES.USERS)) {
+          const usersStore = db.createObjectStore(STORES.USERS, { keyPath: 'user_id' });
+          usersStore.createIndex('position', 'position', { unique: true });
+          usersStore.createIndex('auditStatus', 'auditStatus', { unique: false });
+          usersStore.createIndex('isCompleted', 'isCompleted', { unique: false });
         }
 
         // Create CSV metadata store
@@ -216,7 +226,7 @@ class IndexedDBManager {
   }
 
   /**
-   * Get all unique user IDs for navigation
+   * Get all unique user IDs for navigation (DEPRECATED - use getAllUsers instead)
    */
   async getAllUserIds(): Promise<string[]> {
     const db = await this.ensureDB();
@@ -238,6 +248,223 @@ class IndexedDBManager {
         reject(request.error);
       };
     });
+  }
+
+  // ============== USER MANAGEMENT METHODS ==============
+
+  /**
+   * Generate users table from records - optimizes navigation performance
+   */
+  async generateUsersFromRecords(): Promise<void> {
+    const records = await this.getAllRecords();
+    const userMap = new Map<string, {
+      records: CheckInRecord[];
+      firstDate: Date;
+      lastDate: Date;
+    }>();
+
+    // Group records by user and calculate metadata
+    records.forEach(record => {
+      const userId = record.user_id;
+      const checkInDate = new Date(record.check_in_date);
+
+      if (!userMap.has(userId)) {
+        userMap.set(userId, {
+          records: [],
+          firstDate: checkInDate,
+          lastDate: checkInDate
+        });
+      }
+
+      const userInfo = userMap.get(userId)!;
+      userInfo.records.push(record);
+
+      if (checkInDate < userInfo.firstDate) userInfo.firstDate = checkInDate;
+      if (checkInDate > userInfo.lastDate) userInfo.lastDate = checkInDate;
+    });
+
+    // Convert to User objects with proper ordering
+    const users: User[] = [];
+    let position = 1;
+
+    // Sort users by numeric user_id
+    const sortedUserIds = Array.from(userMap.keys()).sort((a, b) => {
+      const aNum = parseInt(a.replace(/\D/g, '')) || 0;
+      const bNum = parseInt(b.replace(/\D/g, '')) || 0;
+      return aNum - bNum;
+    });
+
+    sortedUserIds.forEach(userId => {
+      const userInfo = userMap.get(userId)!;
+
+      // Calculate issue breakdown
+      const issueBreakdown = { irrelevant: 0, person_mismatch: 0, screen: 0 };
+      let flaggedRecordsCount = 0;
+
+      userInfo.records.forEach(record => {
+        if (record.issues?.irrelevant) {
+          issueBreakdown.irrelevant++;
+          flaggedRecordsCount++;
+        }
+        if (record.issues?.person_mismatch) {
+          issueBreakdown.person_mismatch++;
+          flaggedRecordsCount++;
+        }
+        if (record.issues?.screen) {
+          issueBreakdown.screen++;
+          flaggedRecordsCount++;
+        }
+      });
+
+      // Determine audit status
+      const hasFlags = flaggedRecordsCount > 0;
+      const auditStatus: User['auditStatus'] = hasFlags ? 'flagged' : 'not_started';
+
+      users.push({
+        user_id: userId,
+        position,
+        recordCount: userInfo.records.length,
+        firstCheckInDate: userInfo.firstDate.toISOString(),
+        lastCheckInDate: userInfo.lastDate.toISOString(),
+        auditStatus,
+        flaggedRecordsCount,
+        issueBreakdown,
+        isCompleted: false
+      });
+
+      position++;
+    });
+
+    // Save users to IndexedDB
+    await this.saveAllUsers(users);
+    console.log(`Generated ${users.length} users from ${records.length} records`);
+  }
+
+  /**
+   * Save all users (replaces entire users dataset)
+   */
+  async saveAllUsers(users: User[]): Promise<void> {
+    const db = await this.ensureDB();
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction([STORES.USERS], 'readwrite');
+      const store = transaction.objectStore(STORES.USERS);
+
+      // Clear existing users first
+      const clearRequest = store.clear();
+
+      clearRequest.onsuccess = () => {
+        // Add all new users
+        let completed = 0;
+        const total = users.length;
+
+        if (total === 0) {
+          resolve();
+          return;
+        }
+
+        users.forEach(user => {
+          const addRequest = store.add(user);
+
+          addRequest.onsuccess = () => {
+            completed++;
+            if (completed === total) {
+              console.log(`Saved ${total} users to IndexedDB`);
+              resolve();
+            }
+          };
+
+          addRequest.onerror = () => {
+            console.error('Failed to save user:', user.user_id, addRequest.error);
+            reject(addRequest.error);
+          };
+        });
+      };
+
+      clearRequest.onerror = () => {
+        console.error('Failed to clear users:', clearRequest.error);
+        reject(clearRequest.error);
+      };
+    });
+  }
+
+  /**
+   * Get all users - optimized for navigation
+   */
+  async getAllUsers(): Promise<User[]> {
+    const db = await this.ensureDB();
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction([STORES.USERS], 'readonly');
+      const store = transaction.objectStore(STORES.USERS);
+      const index = store.index('position');
+      const request = index.getAll();
+
+      request.onsuccess = () => {
+        const users = request.result || [];
+        console.log(`Retrieved ${users.length} users`);
+        resolve(users);
+      };
+
+      request.onerror = () => {
+        console.error('Failed to get all users:', request.error);
+        reject(request.error);
+      };
+    });
+  }
+
+  /**
+   * Get a single user by ID
+   */
+  async getUserById(userId: string): Promise<User | null> {
+    const db = await this.ensureDB();
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction([STORES.USERS], 'readonly');
+      const store = transaction.objectStore(STORES.USERS);
+      const request = store.get(userId);
+
+      request.onsuccess = () => {
+        resolve(request.result || null);
+      };
+
+      request.onerror = () => {
+        console.error('Failed to get user:', userId, request.error);
+        reject(request.error);
+      };
+    });
+  }
+
+  /**
+   * Update a single user's metadata
+   */
+  async updateUser(user: User): Promise<void> {
+    const db = await this.ensureDB();
+    return new Promise((resolve, reject) => {
+      const transaction = db.transaction([STORES.USERS], 'readwrite');
+      const store = transaction.objectStore(STORES.USERS);
+      const request = store.put(user);
+
+      request.onsuccess = () => {
+        console.log(`Updated user ${user.user_id}`);
+        resolve();
+      };
+
+      request.onerror = () => {
+        console.error('Failed to update user:', user.user_id, request.error);
+        reject(request.error);
+      };
+    });
+  }
+
+  /**
+   * Mark user as completed
+   */
+  async markUserCompleted(userId: string): Promise<void> {
+    const user = await this.getUserById(userId);
+    if (user) {
+      user.isCompleted = true;
+      user.auditStatus = user.flaggedRecordsCount > 0 ? 'flagged' : 'completed';
+      user.lastReviewedAt = Date.now();
+      await this.updateUser(user);
+    }
   }
 
   /**
@@ -366,10 +593,10 @@ class IndexedDBManager {
   async clearAll(): Promise<void> {
     const db = await this.ensureDB();
     return new Promise((resolve, reject) => {
-      const transaction = db.transaction([STORES.RECORDS, STORES.CSV_METADATA, STORES.SETTINGS], 'readwrite');
+      const transaction = db.transaction([STORES.RECORDS, STORES.USERS, STORES.CSV_METADATA, STORES.SETTINGS], 'readwrite');
 
       let completed = 0;
-      const total = 3;
+      const total = 4;
 
       const checkComplete = () => {
         completed++;
@@ -384,6 +611,11 @@ class IndexedDBManager {
       const recordsClear = recordsStore.clear();
       recordsClear.onsuccess = checkComplete;
       recordsClear.onerror = () => reject(recordsClear.error);
+
+      const usersStore = transaction.objectStore(STORES.USERS);
+      const usersClear = usersStore.clear();
+      usersClear.onsuccess = checkComplete;
+      usersClear.onerror = () => reject(usersClear.error);
 
       const metadataStore = transaction.objectStore(STORES.CSV_METADATA);
       const metadataClear = metadataStore.clear();
