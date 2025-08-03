@@ -5,29 +5,48 @@ All notable changes to the eCRM Check-in Audit System will be documented in this
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.2.0] - 2024-12-XX
+## [1.2.0] - 2025-05-XX
 
 ### Added
 - **IndexedDB Migration**: Complete migration from localStorage to IndexedDB for better performance and scalability
   - Professional database schema with proper indexes for efficient querying
   - Records store with 'id' keyPath for unique identification and user_id index for user-based queries
   - CSV metadata store for file tracking and settings store for app configuration
+  - Users store with optimized navigation and metadata tracking
   - Individual record updates using record ID for precision and performance
   - Async operations for non-blocking UI interactions
   - Support for larger datasets beyond localStorage limitations
+- **Navigation Improvements**: Enhanced user experience and workflow optimization
+  - Home button added to top floating toolbar beside User ID and count for quick access
+  - Reset App button moved from audit page to upload page for logical grouping
+  - Fixed navigation count bug - CSV uploads now immediately show correct user counts ("1 of 5")
+  - Seamless CSV upload to audit transitions without requiring refresh or workarounds
 - **Enhanced User Navigation**: Optimized user-based queries using IndexedDB indexes
 - **Better Data Integrity**: Individual record updates ensure precise data modifications
 - **Improved Performance**: Efficient user filtering and pagination with database indexes
+- **Streamlined Error Handling**: Clean "Image not found" displays with broken image icons instead of confusing technical errors
 
 ### Changed
 - Data persistence moved from localStorage (5MB limit) to IndexedDB (much larger capacity)
 - User navigation now uses optimized database queries instead of in-memory filtering
 - Record updates now target individual records by ID for better precision
 - All data operations are now asynchronous for better performance
+- CSV upload flow enhanced to properly synchronize React state with IndexedDB users table
+- Image error handling simplified from complex validation to clean boolean states
+- Toolbar layout improved with Home button positioned beside user information
+
+### Fixed
+- **Navigation Count Bug**: CSV uploads now immediately display correct user counts and active navigation buttons
+- **React Key Warning**: Changed component keys from potentially duplicate filenames to unique record IDs
+- **Image Error Handling**: Removed confusing HTML error messages, replaced with simple "Image not found" displays
+- **CSV Upload State Synchronization**: Users state now properly loaded from IndexedDB after upload
 
 ### Technical
 - Created comprehensive IndexedDB utility with proper error handling
-- Implemented database schema with three object stores: records, csvMetadata, settings
+- Implemented database schema with four object stores: records, csvMetadata, settings, users
+- Added users table generation for optimized navigation and metadata tracking
+- Enhanced CSV upload sequence to include users state synchronization
+- Simplified image error handling logic and removed retry functionality
 - Added indexes on user_id and check_in_date for efficient querying
 - Maintained backward compatibility with existing data structures
 - Zero data migration required - fresh start with IndexedDB
