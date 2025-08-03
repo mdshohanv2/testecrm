@@ -6,7 +6,7 @@ A React-based web application for auditing user check-in photos. This system ena
 
 The eCRM Check-in Audit System is a production-ready React TypeScript application designed for auditing user check-in photos. It provides a comprehensive solution for quality assurance teams to process large datasets efficiently while maintaining data integrity and user experience excellence.
 
-**Current Version**: 1.1.0
+**Current Version**: 1.1.2
 **Status**: Production Ready
 **Team**: Development Team
 
@@ -18,6 +18,9 @@ The eCRM Check-in Audit System is a production-ready React TypeScript applicatio
 - **Flexible Image Sources**: Support for local files, URLs, and S3 fallback
 - **Bulk Operations**: Efficient auditing with one-click bulk toggles
 - **Smart Caching**: Progressive image prefetching for smooth navigation
+- **Intelligent CSV Management**: Enhanced upload workflow with smart continuation and conflict resolution
+- **Session Awareness**: Always-first upload interface with previous session detection
+- **Professional Conflict Resolution**: Three-option dialog for handling CSV vs progress conflicts
 
 ## 🚀 Quick Start
 
@@ -39,12 +42,15 @@ REACT_APP_S3_BUCKET=ecrm3-web-uploads
 REACT_APP_S3_REGION=ap-southeast-1
 REACT_APP_API_URL=http://localhost:3000
 
-# Setup data
-# Place your CSV file as 'updated_input.csv' in public/
+# Setup local images directory (optional)
+# Only needed if you have local images to reference
 # Ensure public/images/ directory exists for local images
 
 # Start development
 npm start
+
+# Upload your CSV file through the web interface
+# No manual file placement required!
 ```
 
 ## 🏗️ Project Structure
@@ -68,8 +74,8 @@ ecrm-checkin-audit/
 │   ├── App.tsx            # Main application
 │   └── index.tsx          # Entry point
 ├── public/
-│   ├── images/            # Local image storage
-│   └── updated_input.csv  # Input/output CSV file
+│   ├── images/            # Local image storage (optional)
+│   └── updated_input.csv  # Optional fallback CSV file
 ├── docs/                  # Technical documentation
 │   ├── CONFIGURATION.md   # Detailed config reference
 │   └── DEVELOPMENT.md     # Development workflow
@@ -122,6 +128,9 @@ The application uses a smart multi-tier approach:
 - **Export Excellence**: CSV export with all changes preserved
 - **Performance Optimized**: Handles large datasets smoothly
 - **Error Resilient**: Graceful fallbacks and comprehensive error handling
+- **Enhanced CSV Workflow**: Always-first upload interface with intelligent file management
+- **Smart Continuation**: Automatic detection of same files with progress preservation
+- **Conflict Resolution**: Professional dialog for new CSV vs existing progress scenarios
 
 ## 🚀 Production Metrics
 
@@ -130,6 +139,8 @@ The application uses a smart multi-tier approach:
 - **Data Reliability**: 100% persistence across browser sessions
 - **Code Quality**: Zero ESLint warnings, full TypeScript compliance
 - **User Experience**: Professional Material-UI design with accessibility focus
+- **CSV Workflow**: Intelligent upload management with zero data loss
+- **Session Management**: Smart continuation and conflict resolution
 
 ## 🤝 Contributing
 

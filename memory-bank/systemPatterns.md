@@ -63,21 +63,47 @@ const sortedRecords = parsedRecords.sort((a, b) => {
 
 ### Design Patterns in Use
 
-#### 1. State Management Pattern
+#### 1. State Management Pattern (IndexedDB)
 ```typescript
-// Centralized state with localStorage sync
+// Centralized state with IndexedDB sync
 const [records, setRecords] = useState<CheckInRecord[]>([]);
 const [currentUserId, setCurrentUserId] = useState<string>('');
 const [hasChanges, setHasChanges] = useState<boolean>(false);
+const [csvMetadata, setCsvMetadata] = useState<CSVMetadata | null>(null);
 
-// Automatic persistence
+// Automatic persistence to IndexedDB
 useEffect(() => {
-  localStorage.setItem('ecrm-records', JSON.stringify(records));
-  localStorage.setItem('ecrm-has-changes', hasChanges.toString());
+  indexedDBManager.saveAllRecords(records);
+  indexedDBManager.saveSetting(SETTINGS_KEYS.HAS_CHANGES, hasChanges);
 }, [records, hasChanges]);
+
+// Individual record updates for precision
+const handleUpdateIssues = (id: string, issues: any) => {
+  const updatedRecord = { ...record, issues };
+  indexedDBManager.updateRecord(updatedRecord); // Direct DB update
+};
 ```
 
-#### 2. Navigation State Pattern
+#### 2. CSV Metadata Pattern (NEW)
+```typescript
+interface CSVMetadata {
+  fileName: string;
+  fileSize: number;
+  recordCount: number;
+  uploadTimestamp: number;
+  lastModified: number;
+  contentHash: string;
+}
+
+// Smart file comparison
+const isSameCSV = (metadata1: CSVMetadata, metadata2: CSVMetadata): boolean => {
+  return metadata1.contentHash === metadata2.contentHash &&
+         metadata1.fileName === metadata2.fileName &&
+         metadata1.fileSize === metadata2.fileSize;
+};
+```
+
+#### 3. Navigation State Pattern
 ```typescript
 interface NavigationState {
   hasNext: boolean;
@@ -87,34 +113,56 @@ interface NavigationState {
 }
 ```
 
-#### 3. Error Boundary Pattern
+#### 4. Conflict Resolution Pattern (NEW)
+```typescript
+// Three-way conflict resolution for CSV uploads
+const handleConflictResolution = {
+  exportAndReplace: () => {
+    handleDownloadCSV();
+    loadNewCSV(pendingFile);
+  },
+  discardAndReplace: () => {
+    loadNewCSV(pendingFile, true);
+  },
+  cancel: () => {
+    cancelUpload();
+  }
+};
+```
+
+#### 5. Error Boundary Pattern
 - Graceful error handling
 - Fallback UI for component failures
 - Error reporting and recovery
 
-#### 4. Optimistic Updates Pattern
+#### 6. Optimistic Updates Pattern
 - Immediate UI feedback
 - Background persistence
 - Rollback capability for failures
 
 ## Critical Implementation Paths
 
-### 1. Data Loading Flow
+### 1. Data Loading Flow (IndexedDB)
 ```
-CSV Upload → Parse CSV → Sort by User → Store in localStorage → Update UI
-```
-
-### 2. User Navigation Flow
-```
-Navigation Action → Update Current User → Filter Records → Scroll to Top → Update UI
+CSV Upload/Fetch → Parse CSV → Sort by User → Store in IndexedDB → Update UI
 ```
 
-### 3. Issue Flagging Flow
+### 2. File Upload Flow (NEW)
 ```
-User Action → Update Record → Persist to localStorage → Update UI → Mark Changes
+File Drop/Select → Validate Format → Read File Content → Parse CSV → Integration
 ```
 
-### 4. Image Loading Flow
+### 3. User Navigation Flow (IndexedDB Optimized)
+```
+Navigation Action → Update Current User → Query IndexedDB by user_id → Scroll to Top → Update UI
+```
+
+### 4. Issue Flagging Flow (IndexedDB Precision)
+```
+User Action → Update Record by ID → Persist to IndexedDB → Update UI → Mark Changes
+```
+
+### 5. Image Loading Flow
 ```
 Image Request → URL Detection → Load Strategy → Error Handling → Cache Management
 ```

@@ -25,7 +25,7 @@
  * ```
  */
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Box, Button, Typography, Paper, ButtonGroup, Modal, IconButton, CircularProgress, Grid, AppBar, Toolbar } from '@mui/material';
 import { CheckInRecord } from '../types';
 import NavigateNextIcon from '@mui/icons-material/NavigateNext';
@@ -234,7 +234,23 @@ const ImageReview: React.FC<ImageReviewProps> = ({
     prefetchImages(records);
     prefetchImages(nextUserRecords);
     prefetchImages(previousUserRecords);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [records, nextUserRecords, previousUserRecords]);
+
+    // Initialize loading states for new records
+  useEffect(() => {
+    const newLoadingStates: { [key: string]: boolean } = {};
+    records.forEach(record => {
+      if (!(record.file_name in loadingImages)) {
+        newLoadingStates[record.file_name] = true; // Start with loading state
+      }
+    });
+
+    if (Object.keys(newLoadingStates).length > 0) {
+      setLoadingImages(prev => ({ ...prev, ...newLoadingStates }));
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [records]);
 
   return (
     <Box>
@@ -354,6 +370,7 @@ const ImageReview: React.FC<ImageReviewProps> = ({
                           display: 'block',
                           cursor: 'pointer',
                         }}
+
                         onLoad={() => handleImageLoad(record.file_name)}
                         onError={async () => {
                           setLoadingImages(prev => ({ ...prev, [record.file_name]: true }));

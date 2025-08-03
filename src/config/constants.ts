@@ -65,7 +65,33 @@ export const ERROR_MESSAGES = {
   CSV_LOAD_FAILED: 'Failed to load CSV data',
   INVALID_FILE_FORMAT: 'Invalid file format',
   NETWORK_ERROR: 'Network connection error',
-  UNKNOWN_ERROR: 'An unknown error occurred'
+  UNKNOWN_ERROR: 'An unknown error occurred',
+  // File Upload Errors
+  FILE_TOO_LARGE: 'File size exceeds maximum limit',
+  INVALID_CSV_FORMAT: 'Please select a valid CSV file',
+  EMPTY_CSV_FILE: 'CSV file appears to be empty',
+  MALFORMED_CSV_DATA: 'CSV file contains invalid data format',
+  UPLOAD_FAILED: 'File upload failed. Please try again.',
+  // Conflict Resolution
+  SAME_FILE_DETECTED: 'Same CSV file detected - continuing from previous session',
+  CONFLICT_DETECTED: 'Different CSV file detected with existing progress'
+};
+
+// File Upload Configuration
+export const FILE_UPLOAD_CONFIG = {
+  MAX_FILE_SIZE: 10 * 1024 * 1024, // 10MB
+  ACCEPTED_FORMATS: ['.csv'],
+  REQUIRED_COLUMNS: ['ID', 'User ID', 'Check-In Date', 'Check-In Photo'],
+  UPLOAD_TIMEOUT: 30000 // 30 seconds
+};
+
+// CSV Workflow Configuration
+export const CSV_WORKFLOW_CONFIG = {
+  ALWAYS_SHOW_UPLOAD_FIRST: true,
+  ENABLE_SMART_CONTINUATION: true,
+  ENABLE_CONFLICT_RESOLUTION: true,
+  HASH_ALGORITHM: 'simple', // Simple hash for content comparison
+  METADATA_VERSION: '1.0'
 };
 
 // Date Formatting
@@ -83,4 +109,4 @@ export const FEATURES = {
   SHOW_DEBUG_INFO: process.env.NODE_ENV === 'development',
   USE_IMAGE_COMPRESSION: false,
   ENABLE_BATCH_PROCESSING: false
-}; 
+};

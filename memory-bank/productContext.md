@@ -33,6 +33,10 @@ eCRM systems generate large volumes of user check-in photos that require manual 
 - **Problem**: Marking multiple images as irrelevant was time-consuming
 - **Solution**: Bulk toggle operations for common audit actions
 
+### 6. File Management Inefficiency (NEW - SOLVED)
+- **Problem**: Manual CSV file placement was cumbersome and error-prone
+- **Solution**: Enhanced upload workflow with always-first interface, smart continuation, and conflict resolution
+
 ## How It Should Work
 
 ### User Journey

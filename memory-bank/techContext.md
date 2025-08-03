@@ -15,6 +15,7 @@
 ### Data Management
 - **Browser LocalStorage**: Client-side persistence for audit data
 - **CSV Processing**: Papa Parse library for CSV file handling
+- **File Upload**: Native File API for drag-and-drop and file picker functionality
 - **State Management**: React hooks (useState, useEffect) for component state
 
 ### Image Handling
@@ -115,8 +116,20 @@ export const UI_CONFIG = {
 const STORAGE_KEYS = {
   CURRENT_USER: 'ecrm-current-user',
   RECORDS: 'ecrm-records',
-  HAS_CHANGES: 'ecrm-has-changes'
+  HAS_CHANGES: 'ecrm-has-changes',
+  CSV_METADATA: 'ecrm-csv-metadata',
+  UPLOAD_TIMESTAMP: 'ecrm-upload-timestamp'
 };
+
+// CSV Metadata Structure
+interface CSVMetadata {
+  fileName: string;
+  fileSize: number;
+  recordCount: number;
+  uploadTimestamp: number;
+  lastModified: number;
+  contentHash: string;
+}
 ```
 
 ## Technical Constraints

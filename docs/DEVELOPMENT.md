@@ -60,8 +60,10 @@ The Memory Bank provides essential context that will help you understand archite
    ```
 
 5. **Initial Data Setup**
-   - Place your `updated_input.csv` file in the `public` directory
+   - CSV files can now be uploaded directly through the web interface
+   - Optional: Place your `updated_input.csv` file in the `public` directory for fallback/development
    - Format should match the specification in `CONFIGURATION.md`
+   - **Note**: As of v1.1.1, manual file placement is optional - users can upload files through the UI
 
 ## Development Workflow
 
@@ -122,8 +124,8 @@ ecrm-checkin-audit/
 │   ├── types/             # TypeScript type definitions
 │   └── assets/            # Static assets
 ├── public/
-│   ├── images/            # Local image storage
-│   └── updated_input.csv  # Input data file
+│   ├── images/            # Local image storage (optional)
+│   └── updated_input.csv  # Optional fallback CSV file
 ├── docs/                  # Technical documentation
 │   ├── CONFIGURATION.md   # Detailed configuration reference
 │   └── DEVELOPMENT.md     # This file
@@ -134,9 +136,9 @@ ecrm-checkin-audit/
 
 ### Understanding the Codebase
 - **Start with Memory Bank**: Always read Memory Bank files when starting work
-- **Architecture Knowledge**: `memory-bank/systemPatterns.md` explains key design decisions
+- **Architecture Knowledge**: `memory-bank/systemPatterns.md` explains key design decisions including new CSV workflow patterns
 - **Current Context**: `memory-bank/activeContext.md` shows what's actively being worked on
-- **Technical Decisions**: `memory-bank/techContext.md` explains technology choices
+- **Technical Decisions**: `memory-bank/techContext.md` explains technology choices including CSV metadata management
 
 ### Code Style
 

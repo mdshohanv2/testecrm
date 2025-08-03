@@ -1,11 +1,78 @@
 # Changelog
 
-All notable changes to this project will be documented in this file.
+All notable changes to the eCRM Check-in Audit System will be documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [1.1.0] - 2024-05
+## [1.2.0] - 2024-12-XX
+
+### Added
+- **IndexedDB Migration**: Complete migration from localStorage to IndexedDB for better performance and scalability
+  - Professional database schema with proper indexes for efficient querying
+  - Records store with 'id' keyPath for unique identification and user_id index for user-based queries
+  - CSV metadata store for file tracking and settings store for app configuration
+  - Individual record updates using record ID for precision and performance
+  - Async operations for non-blocking UI interactions
+  - Support for larger datasets beyond localStorage limitations
+- **Enhanced User Navigation**: Optimized user-based queries using IndexedDB indexes
+- **Better Data Integrity**: Individual record updates ensure precise data modifications
+- **Improved Performance**: Efficient user filtering and pagination with database indexes
+
+### Changed
+- Data persistence moved from localStorage (5MB limit) to IndexedDB (much larger capacity)
+- User navigation now uses optimized database queries instead of in-memory filtering
+- Record updates now target individual records by ID for better precision
+- All data operations are now asynchronous for better performance
+
+### Technical
+- Created comprehensive IndexedDB utility with proper error handling
+- Implemented database schema with three object stores: records, csvMetadata, settings
+- Added indexes on user_id and check_in_date for efficient querying
+- Maintained backward compatibility with existing data structures
+- Zero data migration required - fresh start with IndexedDB
+
+## [1.1.1] - 2024-12-XX
+
+### Added
+- **CSV File Upload System**: Professional drag-and-drop interface for uploading CSV files
+  - Drag-and-drop upload area with visual feedback and hover effects
+  - Traditional file picker alternative for all user preferences
+  - Real-time file validation and error handling
+  - Loading states with progress indicators
+  - Auto-integration with existing data processing flow
+  - "Upload New CSV" button in main interface for easy data replacement
+  - Automatic image cache clearing when new CSV is loaded
+- **Enhanced CSV Upload Workflow (NEW)**: Intelligent file management system
+  - Always-first upload interface shows upload screen first, even with existing data
+  - "Previous Session Found" card with file info and progress indicators
+  - Smart CSV continuation automatically detects same files and preserves progress
+  - Professional conflict resolution dialog for new CSV vs existing progress
+  - Three-option conflict resolution: export & replace, discard & replace, or cancel
+  - CSV metadata tracking with file hashing for reliable file comparison
+  - Enhanced session management with visual status indicators
+- Enhanced user experience with no manual file placement required
+- Comprehensive error messages for malformed CSV files
+- Visual status indicators for upload success/failure
+- Data loss prevention with multiple safeguards
+
+### Changed
+- Updated setup process - CSV files now uploaded through UI instead of manual placement
+- Installation instructions simplified - no longer requires manual CSV file setup
+- Project structure documentation updated to reflect optional CSV file
+- Upload workflow now always starts with upload interface for better UX
+- Session continuity improved with intelligent file detection
+
+### Technical
+- Added CSV metadata tracking and content hashing system
+- Enhanced state management for upload workflow and conflict resolution
+- Improved file comparison logic for smart continuation
+- Added conflict resolution dialog with professional UX
+- Updated Memory Bank documentation with new workflow details
+- Enhanced error boundary handling for file operations
+- Improved user onboarding workflow with session awareness
+
+## [1.1.0] - 2024-05-XX
 
 ### Added
 - Floating header with sticky navigation

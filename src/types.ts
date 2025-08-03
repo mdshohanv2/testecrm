@@ -107,3 +107,26 @@ export interface UserImages {
   /** Array of check-in records belonging to this user */
   images: CheckInRecord[];
 }
+
+/**
+ * CSV Metadata for tracking file information and enabling smart workflow
+ */
+export interface CSVMetadata {
+  /** Original name of the uploaded CSV file */
+  fileName: string;
+
+  /** File size in bytes */
+  fileSize: number;
+
+  /** Number of records in the CSV */
+  recordCount: number;
+
+  /** Timestamp when file was uploaded */
+  uploadTimestamp: number;
+
+  /** Last modified timestamp from file system */
+  lastModified: number;
+
+  /** Content hash for file comparison */
+  contentHash: string;
+}
