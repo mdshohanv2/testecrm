@@ -20,7 +20,9 @@ Configuration for local file storage paths.
 | Option | Type | Description | Default |
 |--------|------|-------------|---------|
 | `LOCAL_IMAGES` | string | Local directory for storing images | '/images' |
-| `CSV_FILE` | string | Path to the CSV data file | '/updated_input.csv' |
+| `CSV_FILE` | string | Fallback path for CSV data file (optional with upload feature) | '/updated_input.csv' |
+
+**Note**: As of version 1.1.1, CSV files can be uploaded directly through the web interface. Version 1.2.0 includes navigation improvements with immediate count updates and Home button in the top toolbar. The `CSV_FILE` path serves as an optional fallback for development or automated setups.
 
 ## Grid Layout (`GRID_BREAKPOINTS`)
 

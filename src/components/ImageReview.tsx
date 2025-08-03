@@ -25,7 +25,7 @@
  * ```
  */
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Box, Button, Typography, Paper, ButtonGroup, Modal, IconButton, CircularProgress, Grid, AppBar, Toolbar } from '@mui/material';
 import { CheckInRecord } from '../types';
 import NavigateNextIcon from '@mui/icons-material/NavigateNext';
@@ -37,6 +37,7 @@ import CloseIcon from '@mui/icons-material/Close';
 import ZoomInIcon from '@mui/icons-material/ZoomIn';
 import BrokenImageIcon from '@mui/icons-material/BrokenImage';
 import BlockIcon from '@mui/icons-material/Block';
+import HomeIcon from '@mui/icons-material/Home';
 import { S3_CONFIG } from '../config/constants';
 
 /**
@@ -54,6 +55,8 @@ interface ImageReviewProps {
   onNextUser: () => void;
   /** Callback for navigating to previous user */
   onPreviousUser: () => void;
+  /** Callback for navigating to home page */
+  onGoHome: () => void;
   /** Navigation state information */
   navigationState: {
     hasNext: boolean;
@@ -89,6 +92,7 @@ const ImageReview: React.FC<ImageReviewProps> = ({
   onUpdateIssues,
   onNextUser,
   onPreviousUser,
+  onGoHome,
   navigationState,
   nextUserRecords,
   previousUserRecords,
@@ -100,6 +104,15 @@ const ImageReview: React.FC<ImageReviewProps> = ({
   const [failedImages, setFailedImages] = useState<{ [key: string]: boolean }>({});
   const [imageUrls, setImageUrls] = useState<{ [key: string]: string }>({});
 
+  // Initialize loading states for new records
+  useEffect(() => {
+    records.forEach(record => {
+      if (loadingImages[record.file_name] === undefined) {
+        setLoadingImages(prev => ({ ...prev, [record.file_name]: false }));
+      }
+    });
+  }, [records, loadingImages]);
+
   /**
    * Handles clicking on an image to show preview modal
    * @param {string} imagePath - Path to the image to preview
@@ -107,7 +120,7 @@ const ImageReview: React.FC<ImageReviewProps> = ({
    */
   const handleImageClick = (imagePath: string, record: CheckInRecord) => {
     setSelectedRecord(record);
-    if (failedImages[imagePath]) {
+    if (failedImages[record.file_name]) {
       // If the image failed to load locally, use S3 URL
       const s3Url = `${S3_CONFIG.BASE_URL}/${S3_CONFIG.IMAGE_PATH}/user-${record.user_id}/${record.file_name}`;
       setSelectedImage(s3Url);
@@ -141,7 +154,7 @@ const ImageReview: React.FC<ImageReviewProps> = ({
     });
   };
 
-  /**
+    /**
    * Handles successful image load
    * @param {string} fileName - Name of the successfully loaded image
    */
@@ -234,7 +247,23 @@ const ImageReview: React.FC<ImageReviewProps> = ({
     prefetchImages(records);
     prefetchImages(nextUserRecords);
     prefetchImages(previousUserRecords);
+  // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [records, nextUserRecords, previousUserRecords]);
+
+    // Initialize loading states for new records
+  useEffect(() => {
+    const newLoadingStates: { [key: string]: boolean } = {};
+    records.forEach(record => {
+      if (!(record.file_name in loadingImages)) {
+        newLoadingStates[record.file_name] = true; // Start with loading state
+      }
+    });
+
+    if (Object.keys(newLoadingStates).length > 0) {
+      setLoadingImages(prev => ({ ...prev, ...newLoadingStates }));
+    }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [records]);
 
   return (
     <Box>
@@ -280,6 +309,23 @@ const ImageReview: React.FC<ImageReviewProps> = ({
           <Typography variant="h6" component="div" sx={{ flexGrow: 1, textAlign: 'center' }}>
             User ID: {currentUserId} ({navigationState.currentIndex} of {navigationState.totalUsers})
           </Typography>
+
+          <Button
+            startIcon={<HomeIcon />}
+            onClick={onGoHome}
+            variant="contained"
+            sx={{
+              color: 'primary.main',
+              backgroundColor: 'white',
+              mr: 2,
+              '&:hover': {
+                backgroundColor: 'grey.100',
+              }
+            }}
+          >
+            Home
+          </Button>
+
           <Button
             endIcon={<NavigateNextIcon />}
             onClick={onNextUser}
@@ -307,7 +353,7 @@ const ImageReview: React.FC<ImageReviewProps> = ({
         {/* Grid of images */}
         <Grid container spacing={2}>
           {records.map((record) => (
-            <Grid item xs={12} sm={6} md={4} lg={3} key={record.file_name}>
+            <Grid item xs={12} sm={6} md={4} lg={3} key={record.id}>
               <Paper
                 sx={{
                   p: 1,
@@ -335,7 +381,7 @@ const ImageReview: React.FC<ImageReviewProps> = ({
                       <CircularProgress />
                     </Box>
                   )}
-                  {/* Error state */}
+                                    {/* Error state */}
                   {failedImages[record.file_name] ? (
                     <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 1 }}>
                       <BrokenImageIcon sx={{ fontSize: 60, color: 'text.secondary' }} />
@@ -354,6 +400,8 @@ const ImageReview: React.FC<ImageReviewProps> = ({
                           display: 'block',
                           cursor: 'pointer',
                         }}
+
+                        onLoadStart={() => setLoadingImages(prev => ({ ...prev, [record.file_name]: true }))}
                         onLoad={() => handleImageLoad(record.file_name)}
                         onError={async () => {
                           setLoadingImages(prev => ({ ...prev, [record.file_name]: true }));
@@ -495,7 +543,7 @@ const ImageReview: React.FC<ImageReviewProps> = ({
             maxHeight: '90vh',
           }}
         >
-          <img
+                    <img
             src={selectedImage || ''}
             alt="Preview"
             style={{

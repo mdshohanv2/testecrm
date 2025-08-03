@@ -107,3 +107,68 @@ export interface UserImages {
   /** Array of check-in records belonging to this user */
   images: CheckInRecord[];
 }
+
+/**
+ * CSV Metadata for tracking file information and enabling smart workflow
+ */
+export interface CSVMetadata {
+  /** Original name of the uploaded CSV file */
+  fileName: string;
+
+  /** File size in bytes */
+  fileSize: number;
+
+  /** Number of records in the CSV */
+  recordCount: number;
+
+  /** Timestamp when file was uploaded */
+  uploadTimestamp: number;
+
+  /** Last modified timestamp from file system */
+  lastModified: number;
+
+  /** Content hash for file comparison */
+  contentHash: string;
+}
+
+/**
+ * User entity for optimized navigation and metadata tracking
+ */
+export interface User {
+  /** Unique user identifier (primary key) */
+  user_id: string;
+
+  /** Display position in the user list (1-based index) */
+  position: number;
+
+  /** Total number of check-in records for this user */
+  recordCount: number;
+
+  /** First check-in date for this user */
+  firstCheckInDate: string;
+
+  /** Last check-in date for this user */
+  lastCheckInDate: string;
+
+  /** User-level audit status */
+  auditStatus: 'not_started' | 'in_progress' | 'completed' | 'flagged';
+
+  /** Number of records flagged with issues */
+  flaggedRecordsCount: number;
+
+  /** Breakdown of flagged records by issue type */
+  issueBreakdown: {
+    irrelevant: number;
+    person_mismatch: number;
+    screen: number;
+  };
+
+  /** Timestamp when user was last reviewed */
+  lastReviewedAt?: number;
+
+  /** Whether all records for this user have been reviewed */
+  isCompleted: boolean;
+
+  /** User-level notes or comments */
+  notes?: string;
+}
