@@ -37,6 +37,7 @@ import CloseIcon from '@mui/icons-material/Close';
 import ZoomInIcon from '@mui/icons-material/ZoomIn';
 import BrokenImageIcon from '@mui/icons-material/BrokenImage';
 import BlockIcon from '@mui/icons-material/Block';
+import HomeIcon from '@mui/icons-material/Home';
 import { S3_CONFIG } from '../config/constants';
 
 /**
@@ -54,6 +55,8 @@ interface ImageReviewProps {
   onNextUser: () => void;
   /** Callback for navigating to previous user */
   onPreviousUser: () => void;
+  /** Callback for navigating to home page */
+  onGoHome: () => void;
   /** Navigation state information */
   navigationState: {
     hasNext: boolean;
@@ -89,6 +92,7 @@ const ImageReview: React.FC<ImageReviewProps> = ({
   onUpdateIssues,
   onNextUser,
   onPreviousUser,
+  onGoHome,
   navigationState,
   nextUserRecords,
   previousUserRecords,
@@ -305,6 +309,23 @@ const ImageReview: React.FC<ImageReviewProps> = ({
           <Typography variant="h6" component="div" sx={{ flexGrow: 1, textAlign: 'center' }}>
             User ID: {currentUserId} ({navigationState.currentIndex} of {navigationState.totalUsers})
           </Typography>
+
+          <Button
+            startIcon={<HomeIcon />}
+            onClick={onGoHome}
+            variant="contained"
+            sx={{
+              color: 'primary.main',
+              backgroundColor: 'white',
+              mr: 2,
+              '&:hover': {
+                backgroundColor: 'grey.100',
+              }
+            }}
+          >
+            Home
+          </Button>
+
           <Button
             endIcon={<NavigateNextIcon />}
             onClick={onNextUser}

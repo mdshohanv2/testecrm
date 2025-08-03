@@ -29,6 +29,7 @@ import DownloadIcon from '@mui/icons-material/Download';
 import UploadFileIcon from '@mui/icons-material/UploadFile';
 import CloudUploadIcon from '@mui/icons-material/CloudUpload';
 import ContinueIcon from '@mui/icons-material/PlayArrow';
+
 import RefreshIcon from '@mui/icons-material/Refresh';
 import Dialog from '@mui/material/Dialog';
 import DialogTitle from '@mui/material/DialogTitle';
@@ -257,6 +258,8 @@ function App() {
 
       // Generate users table for optimized navigation
       await indexedDBManager.generateUsersFromRecords();
+      const newUsers = await indexedDBManager.getAllUsers();
+      setUsers(newUsers);
 
       // Clear image cache for fresh start
       clearImageCache();
@@ -623,7 +626,12 @@ function App() {
     setOpenSecondWarning(false);
   };
 
-    const handleConfirmReset = async () => {
+    const handleGoHome = () => {
+    // Simply return to upload interface without clearing data
+    setShowMainInterface(false);
+  };
+
+  const handleConfirmReset = async () => {
     // Clear all IndexedDB data first
     await indexedDBManager.clearAll();
 
@@ -633,6 +641,7 @@ function App() {
     // Reset all state variables
     setShowMainInterface(false);
     setRecords([]);
+    setUsers([]);
     setCurrentUserId('');
     setHasChanges(false);
     setCsvMetadata(null);
@@ -689,31 +698,22 @@ function App() {
             onUpdateIssues={handleUpdateIssues}
             onNextUser={handleNextUser}
             onPreviousUser={handlePreviousUser}
+            onGoHome={handleGoHome}
             navigationState={navigationState}
             nextUserRecords={nextUserRecords}
             previousUserRecords={previousUserRecords}
           />
             <Box sx={{ mt: 3, display: 'flex', justifyContent: 'center', gap: 2 }}>
-          {hasChanges && (
-                <>
-              <Button
-                variant="contained"
-                color="primary"
-                startIcon={<DownloadIcon />}
-                onClick={handleDownloadCSV}
-                size="large"
-              >
-                Export to CSV
-              </Button>
-              <Button
-                variant="outlined"
-                color="secondary"
-                onClick={handleOpenFirstWarning}
-                size="large"
-              >
-                Reset App
-              </Button>
-                </>
+              {hasChanges && (
+                <Button
+                  variant="contained"
+                  color="primary"
+                  startIcon={<DownloadIcon />}
+                  onClick={handleDownloadCSV}
+                  size="large"
+                >
+                  Export to CSV
+                </Button>
               )}
             </Box>
 
@@ -872,6 +872,21 @@ function App() {
             <Alert severity="success" sx={{ mt: 3 }}>
               CSV file uploaded successfully! {records.length} records loaded.
             </Alert>
+          )}
+
+          {/* Reset App Section */}
+          {(records.length > 0 || hasChanges) && (
+            <Box sx={{ mt: 4, display: 'flex', justifyContent: 'center' }}>
+              <Button
+                variant="outlined"
+                color="secondary"
+                onClick={handleOpenFirstWarning}
+                size="large"
+                startIcon={<RefreshIcon />}
+              >
+                Reset App
+              </Button>
+            </Box>
           )}
 
           {/* Conflict Resolution Dialog */}
